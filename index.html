@@ -313,10 +313,10 @@
     </div>
     <p class="fine">Turnaround: most file jobs are completed the same working day we receive a readable file. If a file turns out to be unreadable or the job proves impossible, we tell you before any editing work is charged — the same bench-fee fairness as our mail-in service applies, confirmed in your quote.</p>
 
-    <!-- FormSubmit endpoint: submissions are emailed to the service inbox. The FIRST submission triggers a one-time
+    <!-- Google Form endpoint: submissions are emailed to the service inbox. The FIRST submission triggers a one-time
          activation email to that inbox — the activation link must be clicked once before submissions start arriving.
          See upload-flow.md in this folder for the full design, the large-file route and the privacy wording. -->
-    <form class="req-form" action="https://formsubmit.co/advancecheckup.bh@outlook.com" method="POST">
+    <form class="req-form" onsubmit="return false;">
       <input type="hidden" name="_subject" value="New file-service request — Advance Checkup website">
       <input type="hidden" name="_template" value="table">
       <label for="fs-name">Your name *</label>
@@ -337,7 +337,7 @@
       </select>
       <label for="fs-msg">Anything else we should know? (VIN, fault codes, what happened)</label>
       <textarea id="fs-msg" name="message" rows="4"></textarea>
-      <button class="btn btn-gold" type="submit">Send Request</button>
+      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Send a service request</a>
       <p class="fine">Do <b>not</b> attach or send any file yet — we reply by email with your quote first, and the upload route follows after payment. Prefer plain email? Write to us directly: <a href="mailto:advancecheckup.bh@outlook.com">advancecheckup.bh@outlook.com</a></p>
     </form>
   </div>
@@ -385,7 +385,7 @@
       <div class="step"><div class="num">5</div><h4>Delivered + Revision Window</h4><p>Your file returns by email with write-back notes — standard files within 2 working hours. One revision is included within 7 days.</p></div>
     </div>
 
-    <form class="req-form tune-form" action="https://formsubmit.co/advancecheckup.bh@outlook.com" method="POST"
+    <form class="req-form tune-form" onsubmit="return false;"
       data-included-word="included" data-none-word="No options selected yet." data-quote-word="from"
       data-msg-del="You ticked a delete option (◆). Please tick the off-road / motorsport / export confirmation checkbox at the bottom of the form before sending."
       data-msg-immo="Immo Off orders require the use-case field — tell us what the file is for (donor ECU swap, bench work, motorsport build…).">
@@ -482,7 +482,7 @@
         <p class="fine" style="margin-top:10px;">To start: the <b>$15 paid file diagnosis</b> — software identification and feasibility — credited in full toward this total when you proceed. We confirm the final fixed price after diagnosis, before any job payment. E85 flex-fuel conversion: quoted per job.</p>
       </div>
 
-      <button class="btn btn-gold" type="submit">Send Tuning Request</button>
+      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Send a service request</a>
       <p class="fine">Sending this form starts the paid diagnosis step — we reply by email with the $15 diagnosis payment link and confirm your final fixed price before any job payment is taken. Do <b>not</b> send any file yet: the upload route is revealed after payment.</p>
     </form>
 
@@ -716,9 +716,9 @@
     </div>
     <p class="fine">مدة التنفيذ: أغلب شغل الملفات يخلص في نفس يوم العمل الذي يصلنا فيه ملف مقروء. ملفاتك ملكك: نستخدمها فقط للخدمة التي طلبتها، ونحذف الملف الأصلي والمعدّل من أنظمتنا بعد 30 يومًا من التسليم ما لم تطلب إبقاءها لدعم الضمان، ولا نشارك ملفات العملاء ولا نعيد استخدامها أبدًا.</p>
 
-    <!-- نقطة نهاية FormSubmit: تصل الطلبات إلى بريد الخدمة. أول إرسال يطلق إيميل تفعيل لمرة واحدة إلى ذلك البريد —
+    <!-- نقطة نهاية Google Form: تصل الطلبات إلى بريد الخدمة. أول إرسال يطلق إيميل تفعيل لمرة واحدة إلى ذلك البريد —
          يجب النقر على رابط التفعيل مرة واحدة قبل أن تبدأ الطلبات بالوصول. التفاصيل الكاملة في upload-flow.md بنفس المجلد. -->
-    <form class="req-form" action="https://formsubmit.co/advancecheckup.bh@outlook.com" method="POST">
+    <form class="req-form" onsubmit="return false;">
       <input type="hidden" name="_subject" value="طلب خدمة ملفات جديد — موقع Advance Checkup">
       <input type="hidden" name="_template" value="table">
       <label for="fs-name-ar">اسمك *</label>
@@ -739,7 +739,7 @@
       </select>
       <label for="fs-msg-ar">أي شيء آخر لازم نعرفه؟ (رقم الشاصي، أكواد الأعطال، شنو صار)</label>
       <textarea id="fs-msg-ar" name="message" rows="4"></textarea>
-      <button class="btn btn-gold" type="submit">أرسل الطلب</button>
+      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">أرسل طلب خدمة</a>
       <p class="fine">لا ترفق ولا ترسل أي ملف الآن — نرد عليك بالإيميل بعرض السعر أولًا، وطريقة الرفع تجيك بعد الدفع. تفضّل الإيميل المباشر؟ راسلنا على: <a href="mailto:advancecheckup.bh@outlook.com">advancecheckup.bh@outlook.com</a></p>
     </form>
 
@@ -784,7 +784,7 @@
       <div class="step"><div class="num">5</div><h4>التسليم + نافذة التعديل</h4><p>يرجع ملفك بالإيميل مع ملاحظات الكتابة — الملفات القياسية خلال ساعتَي عمل. وتعديل واحد مشمول خلال 7 أيام.</p></div>
     </div>
 
-    <form class="req-form tune-form" action="https://formsubmit.co/advancecheckup.bh@outlook.com" method="POST"
+    <form class="req-form tune-form" onsubmit="return false;"
       data-included-word="مشمول" data-none-word="ما اخترت أي خيار بعد." data-quote-word="ابتداءً من" data-cur-suffix="1"
       data-msg-del="اخترت خيار حذف (◆). لازم تفعّل مربع تأكيد الاستخدام خارج الطرق / السباقات / التصدير في آخر النموذج قبل الإرسال."
       data-msg-immo="طلبات Immo Off تشترط حقل حالة الاستخدام — اكتب لنا الغرض من الملف (تبديل كمبيوتر بديل، شغل طاولة، سيارة سباقات…).">
@@ -881,7 +881,7 @@
         <p class="fine" style="margin-top:10px;">لبدء الشغل: <b>تشخيص ملف مدفوع 15$</b> — تحديد البرنامج وفحص الجدوى — يُخصم كاملًا من هذا المجموع عند المتابعة. نؤكد السعر النهائي الثابت بعد التشخيص، قبل أي دفع للشغل. تحويل وقود E85 المرن: يُسعّر لكل شغل.</p>
       </div>
 
-      <button class="btn btn-gold" type="submit">أرسل طلب التيون</button>
+      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">أرسل طلب خدمة</a>
       <p class="fine">إرسال هذا النموذج يبدأ خطوة التشخيص المدفوع — نرد عليك بالإيميل برابط دفع التشخيص (15$) ونؤكد سعرك النهائي الثابت قبل أن يؤخذ أي دفع للشغل. لا ترسل أي ملف الآن: طريقة الرفع تنكشف بعد الدفع.</p>
     </form>
 
