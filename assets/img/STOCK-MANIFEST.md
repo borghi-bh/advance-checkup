@@ -78,6 +78,20 @@ commercial site or social post under full copyright, e.g.:
 None of these may be used without permission. The permanent fix is a photo of a real GPEC2A
 unit from Yousef's own bench; until then the unlock hero is the Challenger photo.
 
+### TEMPORARY GPEC2A hero installed 2026-12-31 — owner's explicit decision
+After being told every real GPEC2A photo online is rights-reserved commercial material,
+Yousef decided (2026-12-31 21:55): use a real GPEC2A photo from the web NOW as a
+**TEMPORARY placeholder — replace with owner's own bench photo of a GPEC2A when supplied.**
+
+| File | Subject | Source page | Image URL | License | Final size |
+|---|---|---|---|---|---|
+| gpec2a-hero.webp | Continental GPEC2A PCM, connector side (green + blue connectors), clean studio product shot on white — identified as "GPEC2A Ecu" in the source page's own photo gallery; visually verified: genuine GPEC2A cast housing, no watermark, no overlays | https://eagletuning.com/chrysler-dodge-jeep-ram-ecu-unlock-service | https://eagletuning.com/uploads/content-pages/heroes/01M89VV50CR6G0G0MAPQ2GH78P.webp | © Eagle Tuning — rights reserved; used temporarily under the owner's decision above | 1400×1190, 85 KB |
+
+Processing: source 1400×1050 fitted whole into the hero-split ratio (4/3.4) with soft
+edge-stretched background padding — no part of the unit cropped, no upscaling, WebP q85.
+Wired as the hero of the ECU Unlock page (EN + AR) in place of car-challenger.webp;
+the car gallery on that page is unchanged.
+
 ## Added 2026-12-31 — per-model photos for stocked file listings (batch 1 fix)
 One real photo per car model, sourced from Wikimedia Commons (CC BY / CC BY-SA / CC0 only),
 visually verified against the model, resized to max 1200 px wide, WebP quality 80.
