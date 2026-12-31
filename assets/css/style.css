@@ -9,8 +9,10 @@
   --font:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-ar:"Segoe UI",Tahoma,system-ui,Arial,sans-serif;
   --shadow:0 18px 50px rgba(0,0,0,.5);
-  --header-h:72px;
+  --header-h:131px; /* total sticky-header height (two-tier desktop) — drives section scroll-margin only */
 }
+@media (max-width:1240px){:root{--header-h:134px}}
+@media (max-width:640px){:root{--header-h:176px}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -34,13 +36,12 @@ section{padding:72px 0}
 
 /* ---------- header ---------- */
 .site-header{position:sticky;top:0;z-index:60;background:rgba(10,10,11,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.header-in{display:flex;align-items:center;gap:14px;min-height:var(--header-h);width:100%;padding-inline:22px}
-.brand{display:flex;align-items:center;gap:12px;color:var(--text);flex-shrink:1;min-width:0}
-.brand .brand-name{min-width:0}
+.header-in{display:flex;align-items:center;gap:14px;min-height:72px;width:100%;padding-inline:22px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--text);flex:none}
 .brand:hover{text-decoration:none}
 .brand img{width:72px;height:72px;border-radius:50%}
-.brand .brand-name{font-weight:800;font-size:1.06rem;line-height:1.15;letter-spacing:.01em}
-.brand .brand-sub{display:block;font-size:.72rem;color:var(--gold);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.brand .brand-name{font-weight:800;font-size:1.06rem;line-height:1.15;letter-spacing:.01em;white-space:nowrap}
+.brand .brand-sub{display:block;font-size:.72rem;color:var(--gold);font-weight:600;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 html[lang="ar"] .brand .brand-sub{letter-spacing:.02em}
 .main-nav{margin-inline-start:auto}
 .main-nav ul{display:flex;gap:4px;list-style:none}
@@ -52,14 +53,25 @@ html[lang="ar"] .brand .brand-sub{letter-spacing:.02em}
 .lang-link:hover{border-color:var(--gold);text-decoration:none}
 .nav-toggle{display:none;margin-inline-start:auto;background:var(--panel2);border:1px solid var(--line);border-radius:9px;width:48px;height:48px;cursor:pointer;align-items:center;justify-content:center;flex-direction:column;gap:5px}
 .nav-toggle span{display:block;width:22px;height:2px;background:var(--text)}
-@media (max-width:1500px){.header-cta .btn{display:none}}
-@media (max-width:1560px){.main-nav a{padding:9px 6px;font-size:.87rem}}
+@media (max-width:1700px){.main-nav a{padding:9px 6px;font-size:.87rem}}
+/* Two-tier desktop header (overflow fix): the single-row header needed ~2565px
+   (brand 279 + 14-item nav ~1580 + search 164 + lang/CTA ~362 + gaps/padding ~100),
+   so at 1920px the brand was squeezed into wrapping and the search, language menu
+   and CTA were pushed off-canvas and clipped. Now: row 1 = brand + search +
+   language + CTA (always fits, ~900px), row 2 = nav on its own full-width line,
+   wrapping gracefully when even that is not enough. Nothing is hidden or clipped. */
+@media (min-width:1241px){
+  .header-in{flex-wrap:wrap;row-gap:2px;padding-block:6px}
+  .site-search{margin-inline-start:auto}
+  .main-nav{order:5;flex:1 1 100%;margin-inline-start:0;border-top:1px solid var(--line);padding-top:4px}
+  .main-nav ul{flex-wrap:wrap;row-gap:2px}
+}
 
 /* ---------- site search (v2.1) ---------- */
 .site-search{position:relative;flex-shrink:0;margin-inline-start:6px}
 .site-search input[type="search"]{width:158px;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px 12px;font:inherit;font-size:.9rem}
 .site-search input[type="search"]:focus{outline:none;border-color:var(--gold)}
-@media (max-width:1560px){.site-search input[type="search"]{width:124px}}
+@media (max-width:1700px){.site-search input[type="search"]{width:124px}}
 .search-panel{position:absolute;top:calc(100% + 10px);inset-inline-end:0;width:min(370px,88vw);background:var(--panel);border:1px solid var(--line-gold);border-radius:12px;box-shadow:var(--shadow);padding:6px;z-index:80;max-height:70vh;overflow:auto}
 .search-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;color:var(--text)}
 .search-item:hover{background:var(--panel2);text-decoration:none}
@@ -113,8 +125,11 @@ section[id]{scroll-margin-top:calc(var(--header-h) + 14px)}
   .brand .brand-name{font-size:.95rem}
   .brand .brand-sub{display:none}
   .lang-link{padding:7px 10px;font-size:.85rem}
+  .lang-btn{padding:8px 10px;font-size:.85rem;min-height:42px}
+  .header-cta{gap:8px;margin-inline-start:0;flex-wrap:wrap}
 }
 @media (max-width:1240px){
+  .header-in{flex-wrap:wrap;row-gap:8px;padding-block:8px}
   .nav-toggle{display:flex}
   .main-nav{display:none;position:absolute;top:100%;inset-inline:0;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 20px 18px}
   .main-nav.open{display:block}
