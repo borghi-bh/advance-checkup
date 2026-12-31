@@ -110,3 +110,21 @@ Every button's amount QA'd against `mail-in-costing.md` §4 (approved price list
 
 ## Files
 Full patch list for the second deploy round: see **CHANGED-FILES.md** (diffed against a pre-v2.1 snapshot of the deployed v2 tree).
+
+## Perf fix — listing pagination + card thumbnails (2026-12-31, owner red line)
+
+- **Problem (measured):** /store/ = 1,656,000 B and /toyota-files/ = 1,687,071 B of HTML
+  (AR: 1,731,246 / 1,764,625 B) — all 361 stock cards rendered on one page.
+- **Fix:** static pagination in build.py. Page 1 stays on the listing page itself
+  (38 cards on /store/, 29 on /toyota-files/); further pages are full static pages at
+  /store/page/N/ and /toyota-files/page/N/ (EN+AR), linked in sequence with a pill nav
+  and rel=prev/next. Every card remains crawlable HTML; product pages unchanged.
+  Card photos now use 640w thumbnails (assets/img/thumbs/, made by make_thumbs.py,
+  3,201 KB -> 774 KB across 24 photos) with width/height attributes; product pages
+  keep the full-size photos.
+- **After (local build):** /store/ 232,754 B · /ar/store/ 245,034 B ·
+  /toyota-files/ 224,291 B · /ar/toyota-files/ 237,126 B — all under the ~250 KB
+  budget. Sitemap 830 -> 872 URLs (pagination pages added; nothing dropped).
+- **Standing gate:** run `python3 measure.py` after every build and
+  `python3 measure.py --live --log` after every deploy; history in perf-history.md.
+  A listing page over ~250 KB initial HTML is a defect, not a cosmetic issue.

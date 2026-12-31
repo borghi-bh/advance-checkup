@@ -1,0 +1,98 @@
+{
+ "badge-lexus": [
+  640,
+  360
+ ],
+ "badge-toyota": [
+  640,
+  360
+ ],
+ "lexus": [
+  640,
+  360
+ ],
+ "model-86": [
+  640,
+  353
+ ],
+ "model-avalon": [
+  640,
+  367
+ ],
+ "model-chr": [
+  640,
+  352
+ ],
+ "model-corolla": [
+  640,
+  356
+ ],
+ "model-fj": [
+  640,
+  412
+ ],
+ "model-fortuner": [
+  640,
+  503
+ ],
+ "model-hiace": [
+  640,
+  480
+ ],
+ "model-highlander": [
+  640,
+  363
+ ],
+ "model-lc200": [
+  640,
+  310
+ ],
+ "model-lexus-gs": [
+  640,
+  294
+ ],
+ "model-lexus-is": [
+  640,
+  480
+ ],
+ "model-prado": [
+  640,
+  407
+ ],
+ "model-prius": [
+  640,
+  294
+ ],
+ "model-rav4": [
+  640,
+  348
+ ],
+ "model-sequoia": [
+  640,
+  302
+ ],
+ "model-tacoma": [
+  640,
+  331
+ ],
+ "model-tundra": [
+  640,
+  434
+ ],
+ "model-yaris": [
+  640,
+  453
+ ],
+ "toyota-camry": [
+  640,
+  360
+ ],
+ "toyota-hilux": [
+  640,
+  360
+ ],
+ "toyota-lc": [
+  640,
+  360
+ ]
+}
