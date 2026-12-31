@@ -1843,6 +1843,164 @@ TOYOTA_PRODUCTS = [
     ("ty-rx-2gr-ori", "Lexus RX", "لكزس RX", "2GR-FKS / FXS 3.5 V6", "Denso", None, "Original (Stock)", 49),
 ]
 
+# Stocked products — real inventory exported from Firestore catalogPublic by
+# the export cycle (store-build/tools/export-catalog.js -> stock_products.json).
+# These carry part numbers and LIVE PayPal checkout mounts (checkout.js);
+# TOYOTA_PRODUCTS above remains coverage-only (request flow).
+try:
+    with open(os.path.join(ROOT, "stock_products.json"), encoding="utf-8") as _sf:
+        STOCK_PRODUCTS = json.load(_sf)
+except Exception:
+    STOCK_PRODUCTS = []
+
+CHECKOUT_SCRIPT = '<script src="/assets/js/checkout.js" defer></script>\n'
+
+def _mb(b):
+    if b is None:
+        return ""
+    return f"{b / (1024 * 1024):.2f} MB"
+
+def _stock_specs(lang, p):
+    if lang == "en":
+        rows = [("Brand", p["brand"]), ("Model", p["model"] or "By part number"),
+                ("Years", p["years"] or "—"), ("Engine", p["engine"] or "—"),
+                ("ECU family", p["ecu"] or "Denso"), ("Part number", p["partNumber"]),
+                ("File type", p["type"]), ("Format", p["format"]),
+                ("Size (compressed)", _mb(p["sizeCompressed"])),
+                ("Size (uncompressed)", _mb(p["sizeUncompressed"]))]
+    else:
+        rows = [("الشركة", p["brand"]), ("الموديل", p["model"] or "برقم القطعة"),
+                ("الموديلات", p["years"] or "—"), ("المحرك", p["engine"] or "—"),
+                ("عائلة الكمبيوتر", p["ecu"] or "Denso"), ("رقم القطعة", p["partNumber"]),
+                ("نوع الملف", "أصلي (Stock)"), ("الصيغة", p["format"]),
+                ("الحجم (مضغوط)", _mb(p["sizeCompressed"])),
+                ("الحجم (قبل الضغط)", _mb(p["sizeUncompressed"]))]
+    icons = {"Brand": "toyota", "الشركة": "toyota", "Model": "toyota", "الموديل": "toyota",
+             "Engine": "tuning", "المحرك": "tuning", "ECU family": "ecu", "عائلة الكمبيوتر": "ecu",
+             "Part number": "pricing", "رقم القطعة": "pricing", "File type": "file", "نوع الملف": "file"}
+    return "".join(f'<li><span>{icon(icons.get(k, "file"), "ic ic-sm")}{k}</span><strong>{v}</strong></li>' for k, v in rows)
+
+def _stock_cards(lang):
+    out = []
+    for p in STOCK_PRODUCTS:
+        pn = p["partNumber"]
+        url = path_of(lang, f"toyota-files/{pn.lower()}")
+        title = (f"ملف معايرة: {pn}" if lang == "ar" else f"Calibration File: {pn}")
+        tag = "متوفر · تنزيل فوري" if lang == "ar" else "In Stock · Instant Download"
+        details = "التفاصيل الكاملة والدفع" if lang == "ar" else "Full details & checkout"
+        policy = ("تنزيل فوري بعد الدفع بـPayPal — الملفات الرقمية لا تُسترجع بعد التنزيل."
+                  if lang == "ar" else
+                  "Instant download after PayPal payment — digital files are non-refundable after download.")
+        price = p["price"]
+        price_s = f"${price:g}"
+        out.append(f'<article class="card product-card"><span class="tag">{tag}</span>'
+                   f'<h3>{title}</h3><ul class="spec-list">{_stock_specs(lang, p)}</ul>'
+                   f'<div class="price">{price_s}</div>'
+                   f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{p["id"]}"></div>'
+                   f'<div data-ac-confirm></div>'
+                   f'<p class="buy-note"><a href="{url}">{details}</a></p>'
+                   f'<p class="buy-policy">{policy}</p></div></article>')
+    return "".join(out)
+
+def _product_ld(lang, pn, group):
+    url = BASE + path_of(lang, f"toyota-files/{pn.lower()}")
+    offers = [{"@type": "Offer", "price": str(int(p["price"]) if float(p["price"]).is_integer() else p["price"]),
+               "priceCurrency": "USD", "availability": "https://schema.org/InStock",
+               "url": url, "seller": {"@id": BASE + "/#business"}} for p in group]
+    p0 = group[0]
+    veh = " · ".join(x for x in [p0["brand"], p0["model"], p0["years"], p0["engine"]] if x)
+    return ld({"@context": "https://schema.org", "@type": "Product",
+               "name": f"Calibration File: {pn}", "category": "ECU calibration file",
+               "description": f"{veh} · {p0['ecu'] or 'Denso'} ECU · Part number {pn} · Original (stock) file, instant secure download.",
+               "brand": {"@type": "Brand", "name": p0["brand"]},
+               "mpn": pn,
+               "offers": offers[0] if len(offers) == 1 else offers})
+
+def product_page(lang, pn, group):
+    slug = f"toyota-files/{pn.lower()}"
+    p0 = group[0]
+    back = path_of(lang, "toyota-files")
+    buys = ""
+    for p in group:
+        buys += (f'<article class="card product-card"><h3>{("ملف معايرة: " if lang == "ar" else "Calibration File: ")}{pn}</h3>'
+                 f'<ul class="spec-list">{_stock_specs(lang, p)}</ul>'
+                 f'<div class="price">${p["price"]:g}</div>'
+                 f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{p["id"]}"></div>'
+                 f'<div data-ac-confirm></div></div></article>')
+    if lang == "en":
+        title = f"Calibration File: {pn} — {p0['brand']} {p0['model']} Original File | Advance Checkup"
+        desc = (f"Buy the original (stock) calibration file {pn} for {p0['brand']} {p0['model']} "
+                f"({p0['ecu'] or 'Denso'} ECU). Pay with PayPal and download instantly over a secure, expiring link.")
+        body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Toyota &amp; Lexus File Library · In Stock</span>
+<h1>Calibration File: {pn}</h1>
+<p>Original (stock) file for <strong>{p0['brand']} {p0['model']}</strong> — {p0['ecu'] or 'Denso'} ECU, part number <strong>{pn}</strong>. This exact file is in stock: pay with PayPal and the secure download starts immediately — no waiting, no request form.</p>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}#shop">All Toyota &amp; Lexus Files</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>Buy &amp; download</h2><p>Price is fixed. Checkout is PayPal (card or balance); the amount is set on our server from the catalog — the button never carries a price.</p></div>
+<div class="grid grid-3">{buys}</div>
+<div class="grid grid-2" style="margin-top:26px">
+<div class="note-box"><h3>How delivery works</h3><ul class="check-list">
+<li>Payment confirmed → your download link appears on this page instantly</li>
+<li>Link valid for <strong>48 hours</strong>, up to <strong>3 downloads</strong>, tied to your order</li>
+<li>File delivered exactly as listed: {p0['format']} · {_mb(p0['sizeCompressed'])} compressed · {_mb(p0['sizeUncompressed'])} uncompressed</li>
+<li>Digital files are <strong>non-refundable after download</strong> — if the file does not match your ECU, send us your own original read: we verify it and replace or repair the file</li>
+</ul></div>
+<div class="note-box"><h3>Lost your link?</h3><p>Recover it with your PayPal order ID and the payer email:</p>
+<form data-ac-recover style="margin-top:12px">
+<p><label>PayPal order ID<br><input name="orderId" required style="width:100%"></label></p>
+<p><label>Payer email<br><input name="email" type="email" required style="width:100%"></label></p>
+<p><button class="btn btn-ghost btn-sm" type="submit">Recover my download link</button></p>
+<div data-ac-recover-out></div>
+</form></div>
+</div>
+</div></section>
+"""
+    else:
+        title = f"ملف معايرة: {pn} — {p0['brand']} {p0['model']} ملف أصلي | أدفانس تشيك أب"
+        desc = (f"اشترِ ملف المعايرة الأصلي {pn} لـ{p0['brand']} {p0['model']} "
+                f"(كمبيوتر {p0['ecu'] or 'Denso'}). ادفع بـPayPal ونزّل فورًا برابط آمن منتهي الصلاحية.")
+        body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">مكتبة ملفات تويوتا ولكزس · متوفر</span>
+<h1>ملف معايرة: {pn}</h1>
+<p>ملف أصلي (Stock) لـ<strong>{p0['brand']} {p0['model']}</strong> — كمبيوتر {p0['ecu'] or 'Denso'}، رقم القطعة <strong>{pn}</strong>. هالملف بالضبط متوفر عندنا: ادفع بـPayPal ويبدأ التنزيل الآمن فورًا — بدون انتظار وبدون نموذج طلب.</p>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}#shop">كل ملفات تويوتا ولكزس</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>اشترِ ونزّل</h2><p>السعر ثابت. الدفع عبر PayPal (بطاقة أو رصيد)؛ والمبلغ يُضبط من خادمنا من الكتالوج — الزر ما يحمل أي سعر.</p></div>
+<div class="grid grid-3">{buys}</div>
+<div class="grid grid-2" style="margin-top:26px">
+<div class="note-box"><h3>كيف يمشي التسليم</h3><ul class="check-list">
+<li>يتأكد الدفع → يظهر رابط تنزيلك في هالصفحة فورًا</li>
+<li>الرابط صالح <strong>48 ساعة</strong> ولغاية <strong>3 تنزيلات</strong> ومربوط بطلبك</li>
+<li>الملف يُسلَّم مثل ما هو مذكور بالضبط: {p0['format']} · {_mb(p0['sizeCompressed'])} مضغوط · {_mb(p0['sizeUncompressed'])} قبل الضغط</li>
+<li>الملفات الرقمية <strong>لا تُسترجع بعد التنزيل</strong> — وإذا لم يطابق الملف كمبيوترك، أرسل قراءتك الأصلية: نتحقق ونستبدل الملف أو نصلّحه</li>
+</ul></div>
+<div class="note-box"><h3>أضعت رابطك؟</h3><p>استرجعه برقم طلب PayPal وبريد الدافع:</p>
+<form data-ac-recover style="margin-top:12px">
+<p><label>رقم طلب PayPal<br><input name="orderId" required style="width:100%"></label></p>
+<p><label>بريد الدافع<br><input name="email" type="email" required style="width:100%"></label></p>
+<p><button class="btn btn-ghost btn-sm" type="submit">استرجع رابط التنزيل</button></p>
+<div data-ac-recover-out></div>
+</form></div>
+</div>
+</div></section>
+"""
+    return page(lang, slug, title, desc, body, _product_ld(lang, pn, group) + CHECKOUT_SCRIPT)
+
+def build_product_pages():
+    groups = {}
+    for p in STOCK_PRODUCTS:
+        groups.setdefault(p["partNumber"], []).append(p)
+    dests = []
+    for pn, group in groups.items():
+        for lang in ("en", "ar"):
+            dests.append(product_page(lang, pn, group))
+    return dests
+
 def _model_tags(lang, diesel):
     if lang == "en":
         tags = ["Original file", "Stage 1", "DTC Off", "Immo"]
@@ -1956,11 +2114,13 @@ def en_toyota():
 <div class="callout" style="margin-top:26px"><p><strong>Find your exact file:</strong> photograph the ECU label (or copy the part number, e.g. 89661-xxxxx) and send it with your request. We match the file to your exact software — never to the model badge alone. Model not listed? Send the part number anyway; coverage is wider than this page.</p></div>
 </div></section>
 <section class="section-alt" id="shop"><div class="wrap">
-<div class="section-head"><span class="eyebrow">Store · Original Files</span><h2>Buy original (stock) files</h2><p>Sellable stock files, sold on this site with PayPal and secure expiring download links. The cards below are coverage entries at the standard original-file price — your exact file is confirmed by part number before payment, and delivered for your ECU's software version.</p></div>
+<div class="section-head"><span class="eyebrow">Store · Original Files</span><h2>Buy original (stock) files</h2><p>Sellable stock files, sold on this site with PayPal and secure expiring download links. Files marked <strong>In Stock</strong> are verified and ready — pay on the card and download instantly. The coverage entries at the standard original-file price work by confirmation: your exact file is confirmed by part number before payment, and delivered for your ECU's software version.</p></div>
 <div class="grid grid-3">{_product_cards("en")}</div>
+<div class="section-head" style="margin-top:34px"><span class="eyebrow">In Stock Now</span><h2>In stock — instant download by part number</h2><p>Verified original files from our own library, listed one by one by part number. Each card is the exact file: pay with PayPal and the secure download link (48 hours, 3 downloads) is yours immediately.</p></div>
+<div class="grid grid-3">{_stock_cards("en")}</div>
 </div></section>
 <section id="how-buying"><div class="wrap">{_how_buying("en")}
-<div class="note-box" style="margin-top:22px"><h3>Checkout status — honest note</h3><p>The instant-download checkout is being switched on. Until it is live, a Buy button opens our request form with the product pre-referenced: you pay by PayPal on our confirmation and receive your secure download link by email. No fake checkout — the button never pretends a payment happened here.</p></div>
+<div class="note-box" style="margin-top:22px"><h3>Checkout status — honest note</h3><p>Instant checkout is <strong>live</strong> for every file marked <strong>In Stock</strong>: its card takes PayPal payment right here and delivers the secure download link on the spot (48 hours, 3 downloads). Coverage entries still work by request — we confirm the exact file for your part number first, then you pay. No fake checkout — a button never pretends a payment happened here.</p></div>
 </div></section>
 <section class="section-alt" id="original"><div class="wrap">
 <div class="section-head"><span class="eyebrow">Section · Original Files</span><h2>Original (stock) files</h2></div>
@@ -2018,7 +2178,7 @@ def en_toyota():
 """
     return page("en", "toyota-files", "Toyota & Lexus Files — Stock & Tuning Files, Denso ECUs | Advance Checkup",
                 "Original (stock) and tuning files, solutions and immobilizer coverage for Toyota & Lexus Denso ECUs — Land Cruiser, Hilux, Prado, Camry. Matched by part number.",
-                body, svc)
+                body, svc + CHECKOUT_SCRIPT)
 
 def ar_toyota():
     svc = products_ld("ar") + ld({"@context": "https://schema.org", "@type": "Service", "name": "مكتبة ملفات تويوتا ولكزس — ملفات أصلية وتيون",
@@ -2045,11 +2205,13 @@ def ar_toyota():
 <div class="callout" style="margin-top:26px"><p><strong>لقِّ ملفك الدقيق:</strong> صوّر ملصق الكمبيوتر (أو انسخ رقم القطعة، مثال 89661-xxxxx) وأرسله مع طلبك. نطابق الملف مع سوفتويرك الدقيق — مو مع اسم الموديل بس. موديلك مو مذكور؟ أرسل رقم القطعة على أي حال؛ التغطية أوسع من هالصفحة.</p></div>
 </div></section>
 <section class="section-alt" id="shop"><div class="wrap">
-<div class="section-head"><span class="eyebrow">المتجر · الملفات الأصلية</span><h2>اشترِ الملفات الأصلية (Stock)</h2><p>ملفات أصلية قابلة للبيع، تنباع على موقعنا بـPayPal وروابط تنزيل آمنة منتهية الصلاحية. البطاقات تحت إدخالات تغطية بسعر الملف الأصلي القياسي — وملفك الدقيق يُؤكَّد برقم القطعة قبل الدفع، ويُسلَّم على نسخة سوفتوير كمبيوترك.</p></div>
+<div class="section-head"><span class="eyebrow">المتجر · الملفات الأصلية</span><h2>اشترِ الملفات الأصلية (Stock)</h2><p>ملفات أصلية قابلة للبيع، تنباع على موقعنا بـPayPal وروابط تنزيل آمنة منتهية الصلاحية. الملفات المعلَّمة <strong>متوفر</strong> متحقق منها وجاهزة — ادفع من البطاقة ونزّل فورًا. وإدخالات التغطية بسعر الملف الأصلي القياسي تمشي بالتأكيد: ملفك الدقيق يُؤكَّد برقم القطعة قبل الدفع، ويُسلَّم على نسخة سوفتوير كمبيوترك.</p></div>
 <div class="grid grid-3">{_product_cards("ar")}</div>
+<div class="section-head" style="margin-top:34px"><span class="eyebrow">متوفر الآن</span><h2>متوفر — تنزيل فوري برقم القطعة</h2><p>ملفات أصلية متحقق منها من مكتبتنا، مذكورة وحدة وحدة برقم القطعة. كل بطاقة هي الملف الدقيق نفسه: ادفع بـPayPal ورابط التنزيل الآمن (48 ساعة، 3 تنزيلات) يصير عندك فورًا.</p></div>
+<div class="grid grid-3">{_stock_cards("ar")}</div>
 </div></section>
 <section id="how-buying"><div class="wrap">{_how_buying("ar")}
-<div class="note-box" style="margin-top:22px"><h3>حالة الدفع الفوري — ملاحظة صريحة</h3><p>دفع التنزيل الفوري قيد التشغيل. لين يشتغل، زر الشراء يفتح نموذج الطلب والمنتج مُشار له بالمرجع: تدفع بـPayPal عند تأكيدنا ويصلك رابط التنزيل الآمن بالإيميل. بدون دفع وهمي — الزر ما يدّعي أبدًا أن دفعة تمت هنا.</p></div>
+<div class="note-box" style="margin-top:22px"><h3>حالة الدفع الفوري — ملاحظة صريحة</h3><p>الدفع الفوري <strong>شغال</strong> لكل ملف معلَّم <strong>متوفر</strong>: بطاقته تستقبل دفع PayPal هنا ويسلّمك رابط التنزيل الآمن على طول (48 ساعة، 3 تنزيلات). وإدخالات التغطية تمشي بالطلب — نؤكد الملف الدقيق لرقم قطعتك أولًا، وبعدها تدفع. بدون دفع وهمي — الزر ما يدّعي أبدًا أن دفعة تمت هنا.</p></div>
 </div></section>
 <section class="section-alt" id="original"><div class="wrap">
 <div class="section-head"><span class="eyebrow">القسم · الملفات الأصلية</span><h2>الملفات الأصلية (Stock)</h2></div>
@@ -2107,7 +2269,7 @@ def ar_toyota():
 """
     return page("ar", "toyota-files", "ملفات تويوتا ولكزس — ملفات أصلية وتيون لكمبيوترات Denso | أدفانس تشيك أب",
                 "ملفات أصلية (Stock) وملفات تيون وحلول وإيموبلايزر لكمبيوترات Denso في تويوتا ولكزس — لاند كروزر وهايلكس وبرادو وكامري ولكزس. تُؤكَّد برقم القطعة.",
-                body, svc)
+                body, svc + CHECKOUT_SCRIPT)
 
 
 # ---------------- HEX data panels (custom-rendered SVG, professional hex-editor look) ----------------
@@ -2722,7 +2884,9 @@ def en_store():
 </div></section>
 <section id="files"><div class="wrap">
 <div class="section-head"><span class="eyebrow">Digital · Instant Delivery</span><h2>Ready files &amp; software</h2>
-<p>Original (stock) calibration files from the Toyota &amp; Lexus library — matched to your exact part number before payment. The full stock library (SRS airbag files and ECU files, listed one by one by part number) is being catalogued into this section; every verified file lands here as its own product card.</p></div>
+<p>Original (stock) calibration files from the Toyota &amp; Lexus library. Files marked <strong>In Stock</strong> are verified, listed one by one by part number, and delivered instantly after PayPal payment. Coverage entries are matched to your exact part number before payment.</p></div>
+<div class="grid grid-3">{_stock_cards("en")}</div>
+<div class="section-head" style="margin-top:34px"><h2>Coverage — confirmed by part number</h2></div>
 <div class="grid grid-3">{_product_cards("en")}</div>
 <p style="margin-top:20px">Looking for a file that isn't listed? <button class="btn btn-ghost btn-sm js-request" type="button" data-service="File request — not listed on the store">Request it by part number</button> — coverage is wider than any single page.</p>
 </div></section>
@@ -2743,7 +2907,7 @@ def en_store():
 """
     return page("en", "store", "Store — Calibration Files, Software & Parts | Advance Checkup",
                 "Buy original calibration files by secure download, and order bench-tested parts — SRS modules, donor ECUs, keys and clusters — priced by part number, shipped worldwide.",
-                body)
+                body, CHECKOUT_SCRIPT)
 
 def ar_store():
     body = f"""
@@ -2755,7 +2919,9 @@ def ar_store():
 </div></section>
 <section id="files"><div class="wrap">
 <div class="section-head"><span class="eyebrow">رقمي · تسليم فوري</span><h2>ملفات وبرامج جاهزة</h2>
-<p>ملفات معايرة أصلية (Stock) من مكتبة تويوتا ولكزس — تُطابَق برقم قطعتك الدقيق قبل الدفع. مكتبة الملفات الكاملة (ملفات إيرباق SRS وملفات ECU، مذكورة وحدة وحدة برقم القطعة) قاعدة تُفهرس في هالقسم؛ وكل ملف متحقق منه يهبط هنا كبطاقة منتج خاصة فيه.</p></div>
+<p>ملفات معايرة أصلية (Stock) من مكتبة تويوتا ولكزس. الملفات المعلَّمة <strong>متوفر</strong> متحقق منها ومذكورة وحدة وحدة برقم القطعة وتُسلَّم فورًا بعد الدفع بـPayPal. وإدخالات التغطية تُطابَق برقم قطعتك الدقيق قبل الدفع.</p></div>
+<div class="grid grid-3">{_stock_cards("ar")}</div>
+<div class="section-head" style="margin-top:34px"><h2>التغطية — تُؤكَّد برقم القطعة</h2></div>
 <div class="grid grid-3">{_product_cards("ar")}</div>
 <p style="margin-top:20px">تدور ملف مو مذكور؟ <button class="btn btn-ghost btn-sm js-request" type="button" data-service="File request — not listed on the store">اطلبه برقم القطعة</button> — التغطية أوسع من أي صفحة وحدة.</p>
 </div></section>
@@ -2776,7 +2942,7 @@ def ar_store():
 """
     return page("ar", "store", "المتجر — ملفات معايرة وبرامج وقطع | أدفانس تشيك أب",
                 "اشترِ ملفات معايرة أصلية بتنزيل آمن، واطلب قطعًا مفحوصة على الطاولة — كمبيوترات SRS ووحدات ECU بديلة ومفاتيح وعدادات — تُسعّر برقم القطعة وتُشحن للعالم.",
-                body)
+                body, CHECKOUT_SCRIPT)
 
 # ---------------- Extra languages renderer (i18n_core) ----------------
 CORE_IMG = {"srs": "srs-module.webp", "ecu": "ecu-board.webp", "files": "svc-files.webp",
@@ -3378,6 +3544,14 @@ def build_search_assets():
             f"ملف معايرة: {part} — {m_ar} {engine} بسعر ${price}" if part else f"ملف معايرة — {m_ar} {engine} (أصلي) بسعر ${price}",
             f"{TYT[0]} · Store", f"{TYT[1]} · المتجر",
             f"buy download original stock calibration file {pid} {m_en.lower()} {m_ar} {engine.lower()} {part or ''} {(part or '').replace('-', '')} شراء تنزيل ملف اصلي معايرة رقم قطعة")
+    # Stocked products (real inventory, own product pages)
+    for p in STOCK_PRODUCTS:
+        pn = p["partNumber"]
+        add(f"/{{L}}toyota-files/{pn.lower()}/",
+            f"Calibration File: {pn} — {p['brand']} {p['model']} ${p['price']:g}",
+            f"ملف معايرة: {pn} — {p['brand']} {p['model']} بسعر ${p['price']:g}",
+            f"{TYT[0]} · Store", f"{TYT[1]} · المتجر",
+            f"buy download original stock calibration file {pn} {pn.replace('-', '')} {p['brand'].lower()} {p['model'].lower()} denso in stock شراء تنزيل ملف اصلي معايرة متوفر")
     add("/{L}dodge-jeep-pcm-unlock/", "Dodge / Jeep / Chrysler PCM Unlock — HP Tuners $149", "فتح قفل PCM دودج / جيب / كرايسلر — HP Tuners بسعر $149", "ECU Unlock", "فتح قفل PCM",
         "dodge jeep chrysler ram pcm ecu unlock gpec2 gpec2a gpec3 gpec4 hp tuners locked فتح قفل كمبيوتر دودج جيب")
     add("/{L}dodge-jeep-pcm-unlock/", "Unlock + Stage 1 Bundle $199", "باقة الفتح + Stage 1 بسعر $199", "ECU Unlock", "فتح قفل PCM",
@@ -3403,6 +3577,11 @@ def build_search_assets():
                 "model": m_en, "modelAr": m_ar, "engine": engine, "ecu": ecu,
                 "partNumber": part, "type": ftype, "price": price}
                for pid, m_en, m_ar, engine, ecu, part, ftype, price in TOYOTA_PRODUCTS]
+    catalog += [{"id": p["id"], "brand": p["brand"], "model": p["model"], "modelAr": p["modelAr"],
+                 "engine": p["engine"], "ecu": p["ecu"], "partNumber": p["partNumber"],
+                 "type": p["type"], "price": p["price"], "format": p["format"],
+                 "sizeCompressed": p["sizeCompressed"], "sizeUncompressed": p["sizeUncompressed"]}
+                for p in STOCK_PRODUCTS]
     with open(os.path.join(js_dir, "catalog.js"), "w", encoding="utf-8") as f:
         f.write("/* Advance Checkup — store catalog (generated by build.py from TOYOTA_PRODUCTS).\n"
                 "   Seed rows are COVERAGE entries: partNumber is null until real inventory is entered.\n"
@@ -3438,6 +3617,14 @@ def build_extras():
                 f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, slug)}"/>' for l in ("en", "ar"))
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", slug)}"/>'
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.6</priority></url>")
+    for p in STOCK_PRODUCTS:
+        pslug = f"toyota-files/{p['partNumber'].lower()}"
+        for lang in ("en", "ar"):
+            loc = BASE + path_of(lang, pslug)
+            alts = "".join(
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+            alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
+            sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
     sm.append("</urlset>")
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write("\n".join(sm))
@@ -3485,5 +3672,6 @@ if __name__ == "__main__":
     for lang in EXTRA_LANGS:
         for slug in CORE_SLUGS:
             built.append(core_page(lang, slug))
+    built += build_product_pages()
     build_extras()
     print(f"Built {len(built)} pages + sitemap.xml + robots.txt + CNAME + 404.html + search-index.js + catalog.js")
