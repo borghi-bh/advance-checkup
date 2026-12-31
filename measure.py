@@ -33,15 +33,18 @@ def measured_pages():
         ("/store/", "store/index.html"),
         ("/store/page/2/", "store/page/2/index.html"),
         ("/toyota-files/", "toyota-files/index.html"),
-        ("/toyota-files/page/2/", "toyota-files/page/2/index.html"),
+        ("/toyota-files/camry/", "toyota-files/camry/index.html"),
+        ("/toyota-files/camry/page/2/", "toyota-files/camry/page/2/index.html"),
         (f"/toyota-files/{first_pn}/", f"toyota-files/{first_pn}/index.html"),
         ("/ar/store/", "ar/store/index.html"),
         ("/ar/toyota-files/", "ar/toyota-files/index.html"),
+        ("/ar/toyota-files/camry/", "ar/toyota-files/camry/index.html"),
         ("/search/", "search/index.html"),
     ]
 
 
-LISTING_ROOTS = {"/store/", "/toyota-files/", "/ar/store/", "/ar/toyota-files/"}
+LISTING_ROOTS = {"/store/", "/toyota-files/", "/ar/store/", "/ar/toyota-files/",
+                 "/toyota-files/camry/", "/toyota-files/camry/page/2/", "/ar/toyota-files/camry/"}
 
 
 def local_rows():

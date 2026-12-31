@@ -128,3 +128,12 @@ Full patch list for the second deploy round: see **CHANGED-FILES.md** (diffed ag
 - **Standing gate:** run `python3 measure.py` after every build and
   `python3 measure.py --live --log` after every deploy; history in perf-history.md.
   A listing page over ~250 KB initial HTML is a defect, not a cosmetic issue.
+
+## 2027-01-01 — Toyota Files classified categories (owner's order)
+
+- /toyota-files/ is now a category index (21 model tiles with counts) and every model has its own page(s) under /toyota-files/<model>/ carrying the SAME rich direct-buy cards as /store/ (_stock_card: photo, part-number title, $23 price, PayPal buy mount, Add to Cart). Before: the rich cards were buried under ~110 KB of editorial + request-style coverage cards, in one flat unclassified run (13 pages, mixed models).
+- Classification is by model (Camry 71, RAV4 44, Tundra 39, Corolla 33, 86 33, Sequoia 32, Land Cruiser 30, Highlander 15, Prado 13, Avalon 10, FJ Cruiser 7, Tacoma 6, Hilux 6, Yaris 4, Prius 3, Hiace 3, Fortuner 2, Lexus GS 2, Lexus IS 2, C-HR 1, Other/by part number 5 = 361). Engine-level grouping is NOT supported by the data (engine field empty for 353/361) — engine still shows per card where known.
+- Category pages paginate at 24/page; largest page (Camry) = 154 KB EN / 161 KB AR — all under the ~250 KB red-line budget. /toyota-files/ itself dropped 224 KB → 64 KB (EN).
+- Retired flat /toyota-files/page/2..13/ (EN+AR) are now noindex meta-refresh stubs to the index (kept working, out of the sitemap). Sitemap 872 → 906 URLs; every product keeps its own page and is linked from its category page (361/361 verified). Product pages now link back to their model's category.
+- Regression: homepage, /store/ (+pagination), search, FAQ, account, all JS/CSS byte-identical to the 2026-12-31 deploy. Headless: 14/14 checks PASS, zero site JS errors (incl. Add-to-Cart + request modal from a category page).
+- measure.py now gates /toyota-files/camry/ (+page/2, AR) instead of the retired flat page 2.

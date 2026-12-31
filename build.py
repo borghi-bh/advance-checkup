@@ -411,14 +411,24 @@ GUIDE_CRUMB = {
            "toyota-lexus-calibration-files-guide": "دليل: ملفات معايرة تويوتا ولكزس"},
 }
 
+def _cat_crumb(lang, slug):
+    """Display name for a toyota-files category slug (TOYOTA_CATEGORIES
+    is defined with the stock section below; resolved at call time)."""
+    parts = slug.split("/")
+    if len(parts) >= 2 and parts[0] == "toyota-files":
+        for cat in TOYOTA_CATEGORIES:
+            if cat[0] == parts[1]:
+                return cat[3] if lang == "ar" else cat[2]
+    return None
+
 def crumb_label(lang, slug):
     if lang in GUIDE_CRUMB and slug in GUIDE_CRUMB[lang]:
         return GUIDE_CRUMB[lang][slug]
     if "/page/" in slug:
         base, _, num = slug.partition("/page/")
-        base_label = dict(nav_for(lang)).get(base, base)
+        base_label = _cat_crumb(lang, base) or dict(nav_for(lang)).get(base, base)
         return f"{base_label} — {'صفحة' if lang == 'ar' else 'Page'} {num}"
-    return dict(nav_for(lang)).get(slug, slug)
+    return _cat_crumb(lang, slug) or dict(nav_for(lang)).get(slug, slug)
 
 def breadcrumb_ld(lang, slug):
     home_name = "Home" if lang == "en" else "الرئيسية"
@@ -2101,11 +2111,294 @@ def build_stock_pagination():
             if os.path.isdir(d):
                 shutil.rmtree(d)
     dests = []
-    for base in ("store", "toyota-files"):
+    # Only /store/ keeps the flat pagination. The toyota-files flat run
+    # was replaced by classified model categories (2027-01-01, owner's
+    # order); its old /page/N/ URLs are regenerated as redirect stubs by
+    # build_toyota_redirect_stubs() — the rmtree above clears the way.
+    for base in ("store",):
         total = _stock_page_count(base)
         for lang in ("en", "ar"):
             for n in range(2, total + 1):
                 dests.append(_listing_page(lang, base, n))
+    return dests
+
+# ---------------- Toyota file categories (2027-01-01) ----------------
+# Owner's order: /toyota-files/ becomes a classified category index and
+# every model gets its own page carrying the SAME rich direct-buy cards
+# as /store/ (_stock_card — photo, part-number title, price, PayPal buy
+# mount, Add to Cart). The old flat, unclassified 13-page run is
+# replaced; its /page/N/ URLs survive as redirect stubs to the index.
+# Classification is by model: the inventory's engine field is empty for
+# 353 of 361 files, so engine-level grouping is not supported by the
+# data (the engine still shows on each card where it is known).
+# Category pages paginate at CAT_PAGE_SIZE so every listing page stays
+# under the ~250 KB budget (owner's red line).
+CAT_PAGE_SIZE = 24
+
+TOYOTA_CATEGORIES = [
+    # slug, model keys (matched via _model_key), EN name, AR name
+    ("camry", ["Camry"], "Camry", "كامري"),
+    ("rav4", ["RAV4"], "RAV4", "راف 4"),
+    ("tundra", ["Tundra"], "Tundra", "تندرا"),
+    ("corolla", ["Corolla"], "Corolla", "كورولا"),
+    ("86", ["86"], "Toyota 86", "تويوتا 86"),
+    ("sequoia", ["Sequoia"], "Sequoia", "سيكويا"),
+    ("land-cruiser", ["Land Cruiser", "Land Cruiser 200"], "Land Cruiser", "لاند كروزر"),
+    ("highlander", ["Highlander"], "Highlander", "هايلاندر"),
+    ("prado", ["Land Cruiser Prado"], "Land Cruiser Prado", "لاند كروزر برادو"),
+    ("avalon", ["Avalon"], "Avalon", "أفالون"),
+    ("fj-cruiser", ["FJ Cruiser"], "FJ Cruiser", "إف جي كروزر"),
+    ("tacoma", ["Tacoma"], "Tacoma", "تاكوما"),
+    ("hilux", ["Hilux"], "Hilux", "هايلكس"),
+    ("yaris", ["Yaris"], "Yaris", "ياريس"),
+    ("prius", ["Prius"], "Prius", "بريوس"),
+    ("hiace", ["Hiace"], "Hiace", "هايس"),
+    ("fortuner", ["Fortuner"], "Fortuner", "فورتشنر"),
+    ("lexus-gs", ["GS"], "Lexus GS", "لكزس GS"),
+    ("lexus-is", ["IS"], "Lexus IS", "لكزس IS"),
+    ("chr", ["C-HR"], "C-HR", "سي-إتش آر"),
+    ("other-models", [], "Other Models — by Part Number", "موديلات أخرى — برقم القطعة"),
+]
+
+_CAT_GROUPS = None
+
+def _cat_groups():
+    """slug -> [products sorted by part number]. Every stocked product
+    lands in exactly one category; an unlisted model falls back to
+    'other-models' so nothing is ever dropped from the classification."""
+    global _CAT_GROUPS
+    if _CAT_GROUPS is None:
+        by_key = {}
+        for slug, keys, _en, _ar in TOYOTA_CATEGORIES:
+            for k in keys:
+                by_key[k] = slug
+        groups = {slug: [] for slug, _k, _e, _a in TOYOTA_CATEGORIES}
+        for p in STOCK_PRODUCTS:
+            groups[by_key.get(_model_key(p), "other-models")].append(p)
+        for slug in groups:
+            groups[slug].sort(key=lambda p: p["partNumber"])
+        _CAT_GROUPS = groups
+    return _CAT_GROUPS
+
+def _cat_for(p):
+    """The TOYOTA_CATEGORIES tuple a product belongs to."""
+    groups = _cat_groups()
+    for cat in TOYOTA_CATEGORIES:
+        if p in groups[cat[0]]:
+            return cat
+    return TOYOTA_CATEGORIES[-1]
+
+def _cat_name(lang, cat):
+    return cat[3] if lang == "ar" else cat[2]
+
+def _cat_url(lang, slug, n=1):
+    base = f"toyota-files/{slug}"
+    return path_of(lang, base if n == 1 else f"{base}/page/{n}")
+
+def _cat_page_count(products):
+    return max(1, (len(products) + CAT_PAGE_SIZE - 1) // CAT_PAGE_SIZE)
+
+def _cat_photo(cat, products):
+    if products:
+        return _product_photo(products[0])[0]
+    return "badge-toyota"
+
+def _cat_pagination_nav(lang, slug, current, total):
+    if total <= 1:
+        return ""
+    prev_l = "السابق" if lang == "ar" else "← Previous"
+    next_l = "التالي" if lang == "ar" else "Next →"
+    parts = []
+    if current > 1:
+        parts.append(f'<a class="pill" href="{_cat_url(lang, slug, current - 1)}">{prev_l}</a>')
+    for n in range(1, total + 1):
+        if n == current:
+            parts.append(f'<span class="pill" style="background:var(--gold);color:#111;font-weight:700" aria-current="page">{n}</span>')
+        else:
+            parts.append(f'<a class="pill" href="{_cat_url(lang, slug, n)}">{n}</a>')
+    if current < total:
+        parts.append(f'<a class="pill" href="{_cat_url(lang, slug, current + 1)}">{next_l}</a>')
+    label = "صفحات القائمة" if lang == "ar" else "Catalogue pages"
+    return (f'<nav class="lib-nav" style="justify-content:center;margin-top:28px" aria-label="{label}">'
+            + "".join(parts) + "</nav>")
+
+def _cat_pagination_head(lang, slug, current, total):
+    out = ""
+    if current > 1:
+        out += f'<link rel="prev" href="{BASE}{_cat_url(lang, slug, current - 1)}">\n'
+    if current < total:
+        out += f'<link rel="next" href="{BASE}{_cat_url(lang, slug, current + 1)}">\n'
+    return out
+
+def _category_ld(lang, cat, products):
+    items = [{"@type": "ListItem", "position": i,
+              "item": {"@type": "Product", "name": f"Calibration File: {p['partNumber']}",
+                       "url": BASE + path_of(lang, f"toyota-files/{p['partNumber'].lower()}"),
+                       "offers": {"@type": "Offer", "price": str(int(p["price"]) if float(p["price"]).is_integer() else p["price"]),
+                                  "priceCurrency": "USD", "availability": "https://schema.org/InStock"}}}
+             for i, p in enumerate(products, 1)]
+    return ld({"@context": "https://schema.org", "@type": "ItemList",
+               "name": f"{_cat_name(lang, cat)} — original (stock) calibration files",
+               "itemListElement": items})
+
+def _category_tiles(lang):
+    groups = _cat_groups()
+    out = []
+    for cat in TOYOTA_CATEGORIES:
+        slug = cat[0]
+        prods = groups[slug]
+        if not prods:
+            continue
+        name = _cat_name(lang, cat)
+        img = _cat_photo(cat, prods)
+        src, w, h = _card_img(img)
+        dims = f' width="{w}" height="{h}"' if w else ""
+        count = len(prods)
+        low = min(p["price"] for p in prods)
+        if lang == "en":
+            tag = f"{count} in stock"
+            line = f"Original (stock) files · Denso ECU · from ${low:g}"
+            cta = "Browse &amp; Buy"
+        else:
+            tag = f"{count} متوفر"
+            line = f"ملفات أصلية (Stock) · كمبيوتر Denso · من ${low:g}"
+            cta = "تصفح واشترِ"
+        out.append(f'<article class="card model-card"><div class="card-media"><img src="/assets/img/{src}.webp" '
+                   f'alt="{name}" loading="lazy"{dims}></div>'
+                   f'<div class="model-head"><h3>{icon("toyota")}{name}</h3><span class="tag">{tag}</span></div>'
+                   f'<p class="model-engines">{line}</p>'
+                   f'<div class="card-foot"><a class="btn btn-ghost btn-sm" href="{_cat_url(lang, slug)}">{cta}</a></div></article>')
+    return "".join(out)
+
+def _category_section(lang):
+    tiles = _category_tiles(lang)
+    if lang == "en":
+        eyebrow, h2 = "Store · Files by Model", "Shop original files by model"
+        intro = ("Every file in stock, classified by model — pick your model and buy the exact file by "
+                 "part number. Each card is the file itself: verified, priced, and delivered by instant "
+                 "secure download after PayPal payment (link valid 7 days, 3 downloads).")
+        callout = ("<strong>Find your exact file:</strong> photograph the ECU label (or copy the part number, "
+                   "e.g. 89661-xxxxx) and send it with your request. We match the file to your exact software — "
+                   "never to the model badge alone. Model not listed? Send the part number anyway; coverage is "
+                   "wider than this page.")
+    else:
+        eyebrow, h2 = "المتجر · الملفات حسب الموديل", "اشترِ الملفات الأصلية حسب الموديل"
+        intro = ("كل ملف متوفر، مصنّف حسب الموديل — اختر موديلك واشترِ الملف الدقيق برقم القطعة. كل بطاقة هي "
+                 "الملف نفسه: متحقق منه ومُسعّر، ويُسلَّم بتنزيل آمن فوري بعد الدفع بـPayPal (الرابط صالح ٧ أيام، 3 تنزيلات).")
+        callout = ("<strong>لقِّ ملفك الدقيق:</strong> صوّر ملصق الكمبيوتر (أو انسخ رقم القطعة، مثال 89661-xxxxx) "
+                   "وأرسله مع طلبك. نطابق الملف مع سوفتويرك الدقيق — مو مع اسم الموديل بس. موديلك مو مذكور؟ أرسل "
+                   "رقم القطعة على أي حال؛ التغطية أوسع من هالصفحة.")
+    return f"""
+<section class="section-alt" id="shop"><div class="wrap">
+<div class="section-head" id="models"><span class="eyebrow">{eyebrow}</span><h2>{h2}</h2><p>{intro}</p></div>
+<div class="grid grid-3">{tiles}</div>
+<div class="callout" style="margin-top:26px"><p>{callout}</p></div>
+</div></section>
+"""
+
+def _category_page(lang, cat, n=1):
+    slug = cat[0]
+    prods = _cat_groups()[slug]
+    total = _cat_page_count(prods)
+    chunk = prods[(n - 1) * CAT_PAGE_SIZE: n * CAT_PAGE_SIZE]
+    name = _cat_name(lang, cat)
+    count = len(prods)
+    img = _cat_photo(cat, prods)
+    cards = _stock_cards(lang, chunk)
+    nav = _cat_pagination_nav(lang, slug, n, total)
+    back = path_of(lang, "toyota-files")
+    if lang == "en":
+        title = (f"{name} Original (Stock) Files — Buy by Part Number | Advance Checkup" if n == 1
+                 else f"{name} Original Files — Page {n} of {total} | Advance Checkup")
+        desc = (f"{count} verified original Toyota & Lexus calibration files for {name} in stock at Advance Checkup. "
+                f"Buy by part number with PayPal — instant secure download (7 days, 3 downloads).")
+        eyebrow = "File Library · Toyota &amp; Lexus · By Model"
+        h1 = f"{name} — original files in stock" + (f" · page {n} of {total}" if total > 1 else "")
+        intro = (f"<strong>{count}</strong> verified original (stock) calibration files for <strong>{name}</strong>, "
+                 f"classified one by one by part number. Every card is the exact file — pay with PayPal on the card "
+                 f"and the secure download link (7 days, 3 downloads) is yours immediately.")
+        caption = f"{name} · {count} files in stock"
+        back_l = "← All Models"
+        miss_h = "Part number not listed?"
+        miss_p = (f"Coverage is wider than one page — send the part number (a photo of the Denso ECU label is best) "
+                  f"and we confirm your exact {name} file before you pay.")
+        miss_b = f"Request a {name} File"
+    else:
+        title = (f"ملفات {name} الأصلية (Stock) — اشترِ برقم القطعة | أدفانس تشيك أب" if n == 1
+                 else f"ملفات {name} الأصلية — صفحة {n} من {total} | أدفانس تشيك أب")
+        desc = (f"{count} ملف معايرة أصلي متحقق منه لـ{name} من تويوتا ولكزس متوفر عند أدفانس تشيك أب. "
+                f"اشترِ برقم القطعة بـPayPal — تنزيل آمن فوري (٧ أيام، 3 تنزيلات).")
+        eyebrow = "مكتبة الملفات · تويوتا ولكزس · حسب الموديل"
+        h1 = f"{name} — ملفات أصلية متوفرة" + (f" · صفحة {n} من {total}" if total > 1 else "")
+        intro = (f"<strong>{count}</strong> ملف معايرة أصلي (Stock) متحقق منه لـ<strong>{name}</strong>، مصنّفة وحدة "
+                 f"وحدة برقم القطعة. كل بطاقة هي الملف الدقيق نفسه — ادفع بـPayPal من البطاقة ورابط التنزيل الآمن "
+                 f"(٧ أيام، 3 تنزيلات) يصير عندك فورًا.")
+        caption = f"{name} · {count} ملف متوفر"
+        back_l = "→ كل الموديلات"
+        miss_h = "رقم قطعتك مو مذكور؟"
+        miss_p = ("التغطية أوسع من صفحة وحدة — أرسل رقم القطعة (صورة ملصق كمبيوتر Denso أفضل شيء) "
+                  f"ونؤكد ملف {name} الدقيق قبل ما تدفع.")
+        miss_b = f"اطلب ملف {name}"
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{eyebrow}</span>
+<h1>{h1}</h1>
+<p>{intro}</p>
+<figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{name}"><figcaption><span class="file-chip">{_file_label(lang, prods[0])}</span> {caption}</figcaption></figure>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">{back_l}</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="grid grid-3">{cards}</div>
+{nav}
+<div class="note-box" style="margin-top:26px"><h3>{miss_h}</h3><p>{miss_p}</p>
+<p style="margin-top:12px"><button class="btn btn-ghost btn-sm js-request" type="button" data-service="Toyota file — {_cat_name('en', cat)}">{miss_b}</button></p></div>
+</div></section>
+"""
+    head = _cat_pagination_head(lang, slug, n, total)
+    if n == 1:
+        head += _category_ld(lang, cat, prods)
+    return page(lang, f"toyota-files/{slug}" if n == 1 else f"toyota-files/{slug}/page/{n}",
+                title, desc, body, head + CHECKOUT_SCRIPT)
+
+def build_category_pages():
+    dests = []
+    for cat in TOYOTA_CATEGORIES:
+        prods = _cat_groups()[cat[0]]
+        if not prods:
+            continue
+        for lang in ("en", "ar"):
+            for n in range(1, _cat_page_count(prods) + 1):
+                dests.append(_category_page(lang, cat, n))
+    return dests
+
+def build_toyota_redirect_stubs():
+    """The retired flat /toyota-files/page/N/ URLs (live since the
+    2026-12-31 pagination deploy) become noindex redirect stubs to the
+    category index, so no inbound link or bookmark ever 404s."""
+    dests = []
+    old_total = _stock_page_count("toyota-files")
+    for lang in ("en", "ar"):
+        target = path_of(lang, "toyota-files")
+        for n in range(2, old_total + 1):
+            html = f"""<!DOCTYPE html>
+<html lang="{lang}" dir="{'rtl' if lang == 'ar' else 'ltr'}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{'نُقلت الصفحة' if lang == 'ar' else 'Page Moved'} — Advance Checkup</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{BASE}{target}">
+<meta http-equiv="refresh" content="0; url={target}">
+</head>
+<body>
+<p>{'انتقلت مكتبة الملفات إلى أقسام حسب الموديل:' if lang == 'ar' else 'The file library moved to model categories:'} <a href="{target}">Toyota &amp; Lexus Files</a></p>
+</body>
+</html>"""
+            dest = file_of(lang, f"toyota-files/page/{n}")
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "w", encoding="utf-8") as f:
+                f.write(html)
+            dests.append(dest)
     return dests
 
 def _product_ld(lang, pn, group):
@@ -2126,7 +2419,9 @@ def product_page(lang, pn, group):
     slug = f"toyota-files/{pn.lower()}"
     p0 = group[0]
     img, _mk = _product_photo(p0)
-    back = path_of(lang, "toyota-files")
+    _cat = _cat_for(p0)
+    back = _cat_url(lang, _cat[0])
+    back_label = (f"ملفات {_cat[3]} الأخرى" if lang == "ar" else f"More {_cat[2]} Files")
     buys = ""
     for p in group:
         buys += (f'<article class="card product-card"><h3>{("ملف معايرة: " if lang == "ar" else "Calibration File: ")}{pn}</h3>'
@@ -2146,7 +2441,7 @@ def product_page(lang, pn, group):
 <figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{p0['brand']} {p0['model']}"><figcaption><span class="file-chip">{_file_label(lang, p0)}</span> {p0['brand']} {p0['model']} · Part {pn}</figcaption></figure>
 <div class="trust-badges"><span class="badge">✓ In Stock — available now</span><span class="badge">✓ Tested &amp; Verified</span><span class="badge">✓ Instant download after payment</span></div>
 <div class="hero-buy"><div class="price price-lg">${p0['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{p0['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_add_cart_btn(lang, p0, f"Calibration File: {pn}")}</p></div>
-<div class="hero-actions"><a class="btn btn-ghost" href="{back}#shop">All Toyota &amp; Lexus Files</a></div>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">{back_label}</a></div>
 </div></section>
 <section><div class="wrap">
 <div class="section-head"><h2>Buy &amp; download</h2><p>Price is fixed. Checkout is PayPal (card or balance); the amount is set on our server from the catalog — the button never carries a price.</p></div>
@@ -2180,7 +2475,7 @@ def product_page(lang, pn, group):
 <figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{p0['brand']} {p0['model']}"><figcaption><span class="file-chip">{_file_label(lang, p0)}</span> {p0['brand']} {p0['model']} · رقم القطعة {pn}</figcaption></figure>
 <div class="trust-badges"><span class="badge">✓ متوفر الآن — جاهز للتنزيل</span><span class="badge">✓ ملف مجرّب ومتحقق منه</span><span class="badge">✓ تنزيل فوري بعد الدفع</span></div>
 <div class="hero-buy"><div class="price price-lg">${p0['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{p0['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_add_cart_btn(lang, p0, f"ملف معايرة: {pn}")}</p></div>
-<div class="hero-actions"><a class="btn btn-ghost" href="{back}#shop">كل ملفات تويوتا ولكزس</a></div>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">{back_label}</a></div>
 </div></section>
 <section><div class="wrap">
 <div class="section-head"><h2>اشترِ ونزّل</h2><p>السعر ثابت. الدفع عبر PayPal (بطاقة أو رصيد)؛ والمبلغ يُضبط من خادمنا من الكتالوج — الزر ما يحمل أي سعر.</p></div>
@@ -2350,7 +2645,6 @@ def en_toyota():
     svc = products_ld("en") + ld({"@context": "https://schema.org", "@type": "Service", "name": "Toyota & Lexus File Library — Original & Tuning Files",
               "provider": {"@type": "ProfessionalService", "@id": BASE + "/#business", "name": "Advance Checkup"}, "areaServed": "Worldwide",
               "description": "Original (stock) files, tuning files, solutions and immobilizer coverage for Toyota & Lexus Denso ECUs — confirmed by part number."})
-    cards1, nav1, head1 = _stock_first_page("en", "toyota-files")
     body = f"""
 <section class="page-hero"><div class="wrap">
 <span class="eyebrow">File Library · Toyota &amp; Lexus</span>
@@ -2366,18 +2660,7 @@ def en_toyota():
 </div>
 <div style="margin-top:26px">{lib_nav("en", local=True)}<div class="lib-nav" style="margin-top:10px"><a class="pill" href="#models">Coverage by Model</a><a class="pill" href="#shop">Buy &amp; Download</a><a class="pill" href="#how-buying">How Buying Works</a></div></div>
 </div></section>
-<section id="models"><div class="wrap">
-<div class="section-head"><span class="eyebrow">Coverage</span><h2>Models &amp; engines covered</h2><p>Per model: original file, Stage 1 tuning, solutions and immobilizer services as tagged. Every job starts with a part-number confirmation — Denso part numbers look like <strong>89661-…</strong> on the ECU label.</p></div>
-<div class="grid grid-3">{_model_cards("en")}</div>
-<div class="callout" style="margin-top:26px"><p><strong>Find your exact file:</strong> photograph the ECU label (or copy the part number, e.g. 89661-xxxxx) and send it with your request. We match the file to your exact software — never to the model badge alone. Model not listed? Send the part number anyway; coverage is wider than this page.</p></div>
-</div></section>
-<section class="section-alt" id="shop"><div class="wrap">
-<div class="section-head"><span class="eyebrow">Store · Original Files</span><h2>Buy original (stock) files</h2><p>Sellable stock files, sold on this site with PayPal and secure expiring download links. Files marked <strong>In Stock</strong> are verified and ready — pay on the card and download instantly. The coverage entries at the standard original-file price work by confirmation: your exact file is confirmed by part number before payment, and delivered for your ECU's software version.</p></div>
-<div class="grid grid-3">{_product_cards("en")}</div>
-<div class="section-head" style="margin-top:34px"><span class="eyebrow">In Stock Now</span><h2>In stock — instant download by part number</h2><p>Verified original files from our own library, listed one by one by part number. Each card is the exact file: pay with PayPal and the secure download link (7 days, 3 downloads) is yours immediately.</p></div>
-<div class="grid grid-3">{cards1}</div>
-{nav1}
-</div></section>
+{_category_section("en")}
 <section id="how-buying"><div class="wrap">{_how_buying("en")}
 <div class="note-box" style="margin-top:22px"><h3>Checkout status — honest note</h3><p>Instant checkout is <strong>live</strong> for every file marked <strong>In Stock</strong>: its card takes PayPal payment right here and delivers the secure download link on the spot (7 days, 3 downloads). Coverage entries still work by request — we confirm the exact file for your part number first, then you pay. No fake checkout — a button never pretends a payment happened here.</p></div>
 </div></section>
@@ -2390,7 +2673,7 @@ def en_toyota():
 <li>ECU replacement where the donor must start from the correct factory software</li>
 <li>Recovering from a bad flash with the correct original data</li></ul></div>
 <div class="note-box"><h3>Prices — the file-service rates</h3><ul class="check-list">
-<li>Original file supply: <strong>$49</strong> (the product cards above)</li>
+<li>Original file supply: <strong>$49</strong> (coverage entries — confirmed by part number)</li>
 <li>Not sure which file your ECU needs? File diagnosis <strong>$15</strong> — credited in full toward the job</li>
 <li>Need the data transferred instead? ECU file clone / transfer <strong>$49</strong></li></ul>
 <div class="pay-btns" style="margin-top:14px">{pp_btn("en", "Toyota/Lexus — ECU File Diagnosis (credited toward your job)", 15, ship=False)}{pp_btn("en", "Toyota/Lexus — ECU File Clone / Transfer", 49, ship=False)}</div></div>
@@ -2437,13 +2720,12 @@ def en_toyota():
 """
     return page("en", "toyota-files", "Toyota & Lexus Files — Stock & Tuning Files, Denso ECUs | Advance Checkup",
                 "Original (stock) and tuning files, solutions and immobilizer coverage for Toyota & Lexus Denso ECUs — Land Cruiser, Hilux, Prado, Camry. Matched by part number.",
-                body, svc + head1 + CHECKOUT_SCRIPT)
+                body, svc + CHECKOUT_SCRIPT)
 
 def ar_toyota():
     svc = products_ld("ar") + ld({"@context": "https://schema.org", "@type": "Service", "name": "مكتبة ملفات تويوتا ولكزس — ملفات أصلية وتيون",
               "provider": {"@type": "ProfessionalService", "@id": BASE + "/#business", "name": "Advance Checkup"}, "areaServed": "Worldwide",
               "description": "ملفات أصلية (Stock) وملفات تيون وحلول وإيموبلايزر لكمبيوترات Denso في تويوتا ولكزس — تُؤكَّد برقم القطعة."})
-    cards1, nav1, head1 = _stock_first_page("ar", "toyota-files")
     body = f"""
 <section class="page-hero"><div class="wrap">
 <span class="eyebrow">مكتبة الملفات · تويوتا ولكزس</span>
@@ -2459,18 +2741,7 @@ def ar_toyota():
 </div>
 <div style="margin-top:26px">{lib_nav("ar", local=True)}<div class="lib-nav" style="margin-top:10px"><a class="pill" href="#models">التغطية حسب الموديل</a><a class="pill" href="#shop">الشراء والتنزيل</a><a class="pill" href="#how-buying">كيف تمشي عملية الشراء</a></div></div>
 </div></section>
-<section id="models"><div class="wrap">
-<div class="section-head"><span class="eyebrow">التغطية</span><h2>الموديلات والمحركات المغطاة</h2><p>لكل موديل: ملف أصلي وتيون ستيج 1 وحلول وإيموبلايزر حسب الوسوم. كل شغل يبدأ بتأكيد رقم القطعة — أرقام قطع Denso شكلها <strong>89661-…</strong> على ملصق الكمبيوتر.</p></div>
-<div class="grid grid-3">{_model_cards("ar")}</div>
-<div class="callout" style="margin-top:26px"><p><strong>لقِّ ملفك الدقيق:</strong> صوّر ملصق الكمبيوتر (أو انسخ رقم القطعة، مثال 89661-xxxxx) وأرسله مع طلبك. نطابق الملف مع سوفتويرك الدقيق — مو مع اسم الموديل بس. موديلك مو مذكور؟ أرسل رقم القطعة على أي حال؛ التغطية أوسع من هالصفحة.</p></div>
-</div></section>
-<section class="section-alt" id="shop"><div class="wrap">
-<div class="section-head"><span class="eyebrow">المتجر · الملفات الأصلية</span><h2>اشترِ الملفات الأصلية (Stock)</h2><p>ملفات أصلية قابلة للبيع، تنباع على موقعنا بـPayPal وروابط تنزيل آمنة منتهية الصلاحية. الملفات المعلَّمة <strong>متوفر</strong> متحقق منها وجاهزة — ادفع من البطاقة ونزّل فورًا. وإدخالات التغطية بسعر الملف الأصلي القياسي تمشي بالتأكيد: ملفك الدقيق يُؤكَّد برقم القطعة قبل الدفع، ويُسلَّم على نسخة سوفتوير كمبيوترك.</p></div>
-<div class="grid grid-3">{_product_cards("ar")}</div>
-<div class="section-head" style="margin-top:34px"><span class="eyebrow">متوفر الآن</span><h2>متوفر — تنزيل فوري برقم القطعة</h2><p>ملفات أصلية متحقق منها من مكتبتنا، مذكورة وحدة وحدة برقم القطعة. كل بطاقة هي الملف الدقيق نفسه: ادفع بـPayPal ورابط التنزيل الآمن (٧ أيام، 3 تنزيلات) يصير عندك فورًا.</p></div>
-<div class="grid grid-3">{cards1}</div>
-{nav1}
-</div></section>
+{_category_section("ar")}
 <section id="how-buying"><div class="wrap">{_how_buying("ar")}
 <div class="note-box" style="margin-top:22px"><h3>حالة الدفع الفوري — ملاحظة صريحة</h3><p>الدفع الفوري <strong>شغال</strong> لكل ملف معلَّم <strong>متوفر</strong>: بطاقته تستقبل دفع PayPal هنا ويسلّمك رابط التنزيل الآمن على طول (٧ أيام، 3 تنزيلات). وإدخالات التغطية تمشي بالطلب — نؤكد الملف الدقيق لرقم قطعتك أولًا، وبعدها تدفع. بدون دفع وهمي — الزر ما يدّعي أبدًا أن دفعة تمت هنا.</p></div>
 </div></section>
@@ -2483,7 +2754,7 @@ def ar_toyota():
 <li>تبديل كمبيوتر يحتاج البديل يبدأ من سوفتوير المصنع الصحيح</li>
 <li>الاسترجاع من فلاش خاطئ بالبيانات الأصلية الصحيحة</li></ul></div>
 <div class="note-box"><h3>الأسعار — أسعار خدمات الملفات</h3><ul class="check-list">
-<li>توريد ملف أصلي: <strong>$49</strong> (بطاقات المنتجات فوق)</li>
+<li>توريد ملف أصلي: <strong>$49</strong> (إدخالات التغطية — تُؤكَّد برقم القطعة)</li>
 <li>مو متأكد أي ملف يحتاجه كمبيوترك؟ فحص ملف <strong>$15</strong> — يُخصم كاملًا من الشغل</li>
 <li>تحتاج نقل البيانات بدلًا من ذلك؟ استنساخ / نقل ملف ECU بسعر <strong>$49</strong></li></ul>
 <div class="pay-btns" style="margin-top:14px">{pp_btn("ar", "Toyota/Lexus — ECU File Diagnosis (credited toward your job)", 15, ship=False)}{pp_btn("ar", "Toyota/Lexus — ECU File Clone / Transfer", 49, ship=False)}</div></div>
@@ -2530,7 +2801,7 @@ def ar_toyota():
 """
     return page("ar", "toyota-files", "ملفات تويوتا ولكزس — ملفات أصلية وتيون لكمبيوترات Denso | أدفانس تشيك أب",
                 "ملفات أصلية (Stock) وملفات تيون وحلول وإيموبلايزر لكمبيوترات Denso في تويوتا ولكزس — لاند كروزر وهايلكس وبرادو وكامري ولكزس. تُؤكَّد برقم القطعة.",
-                body, svc + head1 + CHECKOUT_SCRIPT)
+                body, svc + CHECKOUT_SCRIPT)
 
 
 # ---------------- HEX data panels (custom-rendered SVG, professional hex-editor look) ----------------
@@ -3802,6 +4073,16 @@ def build_search_assets():
             f"{TYT[0]} · Engines", f"{TYT[1]} · المحركات", f"{code.lower()} {code.replace('-', '').lower()} engine diesel محرك ديزل")
     add("/{L}toyota-files/#models", "Denso ECU part numbers — 89661-…", "أرقام قطع كمبيوترات Denso — ‏89661-…",
         f"{TYT[0]} · ECU", f"{TYT[1]} · الكمبيوترات", "denso part number 89661 89663 896610cr00 calibration id ecu label دينسو رقم قطعة ملصق كمبيوتر معايرة")
+    # Stock categories — classified model pages (2027-01-01)
+    for _cslug, _ckeys, _cen, _car in TOYOTA_CATEGORIES:
+        _cprods = _cat_groups()[_cslug]
+        if not _cprods:
+            continue
+        add(f"/{{L}}toyota-files/{_cslug}/",
+            f"{_cen} — original files in stock ({len(_cprods)})",
+            f"{_car} — ملفات أصلية متوفرة ({len(_cprods)})",
+            f"{TYT[0]} · By Model", f"{TYT[1]} · حسب الموديل",
+            f"buy download original stock calibration files {_cen.lower()} {_car} toyota lexus denso in stock category شراء تنزيل ملفات اصلية متوفر حسب الموديل قسم")
     # Store products
     for pid, m_en, m_ar, engine, ecu, part, ftype, price in TOYOTA_PRODUCTS:
         add("/{L}toyota-files/#shop",
@@ -3890,7 +4171,7 @@ def build_extras():
                 f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
-    for base in ("store", "toyota-files"):
+    for base in ("store",):
         for n in range(2, _stock_page_count(base) + 1):
             pslug = f"{base}/page/{n}"
             for lang in ("en", "ar"):
@@ -3899,6 +4180,23 @@ def build_extras():
                     f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
                 alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
                 sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.6</priority></url>")
+    # Classified model categories under /toyota-files/ (2027-01-01) —
+    # the retired flat /toyota-files/page/N/ stubs are noindex and stay
+    # out of the sitemap.
+    for cat in TOYOTA_CATEGORIES:
+        _prods = _cat_groups()[cat[0]]
+        if not _prods:
+            continue
+        _slugs = [f"toyota-files/{cat[0]}"] + [
+            f"toyota-files/{cat[0]}/page/{n}" for n in range(2, _cat_page_count(_prods) + 1)]
+        for pslug in _slugs:
+            pr = "0.8" if "/page/" not in pslug else "0.6"
+            for lang in ("en", "ar"):
+                loc = BASE + path_of(lang, pslug)
+                alts = "".join(
+                    f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+                alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
+                sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>{pr}</priority></url>")
     for lang in ("en", "ar"):
         loc = BASE + path_of(lang, "account")
         alts = "".join(
@@ -3954,5 +4252,7 @@ if __name__ == "__main__":
             built.append(core_page(lang, slug))
     built += build_product_pages()
     built += build_stock_pagination()
+    built += build_category_pages()
+    built += build_toyota_redirect_stubs()
     build_extras()
     print(f"Built {len(built)} pages + sitemap.xml + robots.txt + CNAME + 404.html + search-index.js + catalog.js")
