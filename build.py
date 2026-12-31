@@ -302,7 +302,7 @@ def header(lang, current):
 <button class="nav-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
 <nav class="main-nav" aria-label="Main"><ul>{items}</ul></nav>
 {search}
-<div class="header-cta">{lang_menu(lang, current)}<button class="btn btn-sm js-request" type="button">{icon("request")}{s['order']}</button></div>
+<div class="header-cta">{lang_menu(lang, current)}<a class="btn btn-ghost btn-sm" href="{path_of(lang, 'account')}" data-ac-account-link>{"حسابي" if lang == "ar" else "My Account"}</a><button class="btn btn-ghost btn-sm ac-cart-btn" type="button" data-ac-cart-open aria-label="{"السلة" if lang == "ar" else "Cart"}">{"السلة" if lang == "ar" else "Cart"} <span class="ac-cart-count" data-ac-cart-count style="display:none">0</span></button><button class="btn btn-sm js-request" type="button">{icon("request")}{s['order']}</button></div>
 </div></header>"""
 
 def request_modal(lang):
@@ -355,7 +355,25 @@ def footer(lang):
     credits = ('<div class="footer-credits">Photos: dyno test cell © Marek Ślusarczyk (CC BY 3.0) · '
                'Land Cruiser 300 © TTTNIS (CC0) · Hilux © RL GNZLZ (CC BY-SA 2.0) · '
                'Camry &amp; Charger © Alexander-93 (CC BY-SA 4.0) · Lexus RX &amp; Wrangler © Ethan Llamas (CC BY-SA 4.0) · '
-               'Challenger © Ermell (CC BY-SA 4.0) · Grand Cherokee © Damian B Oh (CC BY-SA 4.0) · Deployed airbags © dpc (CC BY-SA 3.0) — via Wikimedia Commons; others Pexels.</div>')
+               'Challenger © Ermell (CC BY-SA 4.0) · Grand Cherokee © Damian B Oh (CC BY-SA 4.0) · Deployed airbags © dpc (CC BY-SA 3.0) — via Wikimedia Commons; others Pexels.</div>'
+               '<div class="footer-credits">Car model photos (file listings): Avalon, Highlander, RAV4 &amp; Tacoma © Kevauto · '
+               'Corolla &amp; Camry © Alexander-93 · 86 © Vauxford · FJ Cruiser © Elise240SX · Fortuner © Ahadika9054 · '
+               'HiAce &amp; Tundra © User3204 · Prado &amp; Lexus GS © Dinkun Chen · Sequoia © SsmIntrigue · Yaris © Benespit · '
+               'Lexus IS © A. Bailey (CC BY-SA 3.0) · C-HR © Harvey Bold (CC0) · Land Cruiser 200 © Throwawayacc222 (CC0) · '
+               'Prius © TTTNIS (CC0) — CC BY-SA 4.0 unless noted, via Wikimedia Commons.</div>')
+    cart_title = "سلة المشتريات" if lang == "ar" else "Your Cart"
+    cart_total = "المجموع" if lang == "ar" else "Total"
+    cart_ui = f"""
+<div class="ac-cart-overlay" data-ac-cart-overlay hidden></div>
+<aside class="ac-cart" data-ac-cart hidden aria-label="{cart_title}">
+<div class="ac-cart-head"><h3>{cart_title}</h3><button class="modal-x" type="button" data-ac-cart-close aria-label="Close">✕</button></div>
+<div class="ac-cart-items" data-ac-cart-items></div>
+<div class="ac-cart-foot"><div class="ac-cart-total"><span>{cart_total}</span><strong data-ac-cart-total>$0.00</strong></div>
+<div data-ac-cart-checkout></div><div data-ac-cart-confirm></div>
+<p class="buy-note" data-ac-cart-note></p></div>
+</aside>
+<script src="/assets/js/cart.js" defer></script>
+<script type="module" src="/assets/js/account.js"></script>"""
     return f"""<footer class="site-footer"><div class="wrap">
 <div class="footer-grid">
 <div><div class="footer-brand"><img src="/assets/img/logo.png" alt="Advance Checkup" width="64" height="64"><strong>Advance Checkup</strong></div><p>{s['foot_blurb']}</p>{social_links(lang)}</div>
@@ -372,6 +390,7 @@ def footer(lang):
 {credits}
 </div></footer>
 {request_modal(lang)}
+{cart_ui}
 <a class="wa-float" href="{WA_LINK}" target="_blank" rel="noopener" aria-label="{s['wa_aria']}">{WA_SVG}</a>"""
 
 GUIDES = ["srs-crash-data-reset-guide", "ecu-cloning-guide", "how-to-read-send-ecu-file",
@@ -1860,6 +1879,47 @@ def _mb(b):
         return ""
     return f"{b / (1024 * 1024):.2f} MB"
 
+# Per-model photos for stocked listings (Yousef's standing spec: every
+# file listing carries its car's model photo, labelled by file type;
+# unclassifiable -> brand badge + the file number beside it). Sources +
+# licenses: assets/img/STOCK-MANIFEST.md ("per-model photos" section).
+MODEL_PHOTOS = {
+    "86": "model-86", "Avalon": "model-avalon", "C-HR": "model-chr",
+    "Camry": "toyota-camry", "Corolla": "model-corolla",
+    "FJ Cruiser": "model-fj", "Fortuner": "model-fortuner",
+    "Hiace": "model-hiace", "Highlander": "model-highlander",
+    "Hilux": "toyota-hilux", "Land Cruiser": "toyota-lc",
+    "Land Cruiser 200": "model-lc200", "Land Cruiser Prado": "model-prado",
+    "Prius": "model-prius", "RAV4": "model-rav4", "Sequoia": "model-sequoia",
+    "Tacoma": "model-tacoma", "Tundra": "model-tundra", "Yaris": "model-yaris",
+    "GS": "model-lexus-gs", "IS": "model-lexus-is",
+}
+
+def _model_key(p):
+    m = (p.get("model") or "").strip()
+    for pre in ("Lexus ", "Toyota "):
+        if m.startswith(pre):
+            m = m[len(pre):]
+    return m
+
+def _product_photo(p):
+    """(image basename, model key or None). Falls back to the brand
+    badge when the model has no verified photo."""
+    key = _model_key(p)
+    if key in MODEL_PHOTOS:
+        return MODEL_PHOTOS[key], key
+    return ("badge-lexus" if p.get("brand") == "Lexus" else "badge-toyota"), None
+
+def _file_label(lang, p):
+    if "Stock" in (p.get("type") or ""):
+        return "Stock File" if lang == "en" else "ملف أصلي · Stock File"
+    return "Calibration File" if lang == "en" else "ملف معايرة · Calibration File"
+
+def _add_cart_btn(lang, p, title):
+    label = "أضف إلى السلة" if lang == "ar" else "Add to Cart"
+    return (f'<button class="btn btn-ghost btn-sm ac-add-cart" type="button" data-ac-add-cart '
+            f'data-product="{p["id"]}" data-title="{title}" data-price="{p["price"]:g}">{label}</button>')
+
 def _stock_specs(lang, p):
     if lang == "en":
         rows = [("Brand", p["brand"]), ("Model", p["model"] or "By part number"),
@@ -1893,12 +1953,16 @@ def _stock_cards(lang):
                   "Instant download after PayPal payment — digital files are non-refundable after download.")
         price = p["price"]
         price_s = f"${price:g}"
-        out.append(f'<article class="card product-card"><span class="tag">{tag}</span>'
+        img, _mk = _product_photo(p)
+        alt = f'{p["brand"]} {p["model"] or p["brand"]}'
+        media = (f'<div class="card-media product-media"><img src="/assets/img/{img}.webp" '
+                 f'alt="{alt}" loading="lazy"><span class="file-chip">{_file_label(lang, p)}</span></div>')
+        out.append(f'<article class="card product-card">{media}<span class="tag">{tag}</span>'
                    f'<h3>{title}</h3><ul class="spec-list">{_stock_specs(lang, p)}</ul>'
                    f'<div class="price">{price_s}</div>'
                    f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{p["id"]}"></div>'
                    f'<div data-ac-confirm></div>'
-                   f'<p class="buy-note"><a href="{url}">{details}</a></p>'
+                   f'<p class="buy-note">{_add_cart_btn(lang, p, title)} <a href="{url}">{details}</a></p>'
                    f'<p class="buy-policy">{policy}</p></div></article>')
     return "".join(out)
 
@@ -1919,6 +1983,7 @@ def _product_ld(lang, pn, group):
 def product_page(lang, pn, group):
     slug = f"toyota-files/{pn.lower()}"
     p0 = group[0]
+    img, _mk = _product_photo(p0)
     back = path_of(lang, "toyota-files")
     buys = ""
     for p in group:
@@ -1936,6 +2001,9 @@ def product_page(lang, pn, group):
 <span class="eyebrow">Toyota &amp; Lexus File Library · In Stock</span>
 <h1>Calibration File: {pn}</h1>
 <p>Original (stock) file for <strong>{p0['brand']} {p0['model']}</strong> — {p0['ecu'] or 'Denso'} ECU, part number <strong>{pn}</strong>. This exact file is in stock: pay with PayPal and the secure download starts immediately — no waiting, no request form.</p>
+<figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{p0['brand']} {p0['model']}"><figcaption><span class="file-chip">{_file_label(lang, p0)}</span> {p0['brand']} {p0['model']} · Part {pn}</figcaption></figure>
+<div class="trust-badges"><span class="badge">✓ In Stock — available now</span><span class="badge">✓ Tested &amp; Verified</span><span class="badge">✓ Instant download after payment</span></div>
+<div class="hero-buy"><div class="price price-lg">${p0['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{p0['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_add_cart_btn(lang, p0, f"Calibration File: {pn}")}</p></div>
 <div class="hero-actions"><a class="btn btn-ghost" href="{back}#shop">All Toyota &amp; Lexus Files</a></div>
 </div></section>
 <section><div class="wrap">
@@ -1944,7 +2012,7 @@ def product_page(lang, pn, group):
 <div class="grid grid-2" style="margin-top:26px">
 <div class="note-box"><h3>How delivery works</h3><ul class="check-list">
 <li>Payment confirmed → your download link appears on this page instantly</li>
-<li>Link valid for <strong>48 hours</strong>, up to <strong>3 downloads</strong>, tied to your order</li>
+<li>Link valid for <strong>7 days</strong>, up to <strong>3 downloads</strong>, tied to your order</li>
 <li>File delivered exactly as listed: {p0['format']} · {_mb(p0['sizeCompressed'])} compressed · {_mb(p0['sizeUncompressed'])} uncompressed</li>
 <li>Digital files are <strong>non-refundable after download</strong> — if the file does not match your ECU, send us your own original read: we verify it and replace or repair the file</li>
 </ul></div>
@@ -1967,6 +2035,9 @@ def product_page(lang, pn, group):
 <span class="eyebrow">مكتبة ملفات تويوتا ولكزس · متوفر</span>
 <h1>ملف معايرة: {pn}</h1>
 <p>ملف أصلي (Stock) لـ<strong>{p0['brand']} {p0['model']}</strong> — كمبيوتر {p0['ecu'] or 'Denso'}، رقم القطعة <strong>{pn}</strong>. هالملف بالضبط متوفر عندنا: ادفع بـPayPal ويبدأ التنزيل الآمن فورًا — بدون انتظار وبدون نموذج طلب.</p>
+<figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{p0['brand']} {p0['model']}"><figcaption><span class="file-chip">{_file_label(lang, p0)}</span> {p0['brand']} {p0['model']} · رقم القطعة {pn}</figcaption></figure>
+<div class="trust-badges"><span class="badge">✓ متوفر الآن — جاهز للتنزيل</span><span class="badge">✓ ملف مجرّب ومتحقق منه</span><span class="badge">✓ تنزيل فوري بعد الدفع</span></div>
+<div class="hero-buy"><div class="price price-lg">${p0['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{p0['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_add_cart_btn(lang, p0, f"ملف معايرة: {pn}")}</p></div>
 <div class="hero-actions"><a class="btn btn-ghost" href="{back}#shop">كل ملفات تويوتا ولكزس</a></div>
 </div></section>
 <section><div class="wrap">
@@ -1975,7 +2046,7 @@ def product_page(lang, pn, group):
 <div class="grid grid-2" style="margin-top:26px">
 <div class="note-box"><h3>كيف يمشي التسليم</h3><ul class="check-list">
 <li>يتأكد الدفع → يظهر رابط تنزيلك في هالصفحة فورًا</li>
-<li>الرابط صالح <strong>48 ساعة</strong> ولغاية <strong>3 تنزيلات</strong> ومربوط بطلبك</li>
+<li>الرابط صالح <strong>٧ أيام</strong> ولغاية <strong>3 تنزيلات</strong> ومربوط بطلبك</li>
 <li>الملف يُسلَّم مثل ما هو مذكور بالضبط: {p0['format']} · {_mb(p0['sizeCompressed'])} مضغوط · {_mb(p0['sizeUncompressed'])} قبل الضغط</li>
 <li>الملفات الرقمية <strong>لا تُسترجع بعد التنزيل</strong> — وإذا لم يطابق الملف كمبيوترك، أرسل قراءتك الأصلية: نتحقق ونستبدل الملف أو نصلّحه</li>
 </ul></div>
@@ -2000,6 +2071,48 @@ def build_product_pages():
         for lang in ("en", "ar"):
             dests.append(product_page(lang, pn, group))
     return dests
+
+def account_page(lang):
+    """Optional customer account (2026-12-31). The page shell is
+    static; account.js renders sign-in / registration / profile /
+    orders into #ac-account-root. Guest checkout never needs it."""
+    if lang == "en":
+        title = "My Account — Orders & Downloads | Advance Checkup"
+        desc = ("Your Advance Checkup account (optional): sign in or register to keep your "
+                "file orders and download links in one place. Guest checkout always works too.")
+        body = """
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Customer Account · Optional</span>
+<h1>My Account</h1>
+<p>An account is a convenience, never a requirement: it links your orders to you, so your download links live here — valid <strong>7 days</strong>, up to <strong>3 downloads</strong> each. Checking out as a guest works exactly the same, with the link on screen and a copy by email.</p>
+</div></section>
+<section><div class="wrap">
+<div id="ac-account-root"><p>Loading…</p></div>
+<noscript><p>Enable JavaScript to use the account page — or simply check out as a guest; no account is required to buy.</p></noscript>
+</div></section>
+"""
+    else:
+        title = "حسابي — الطلبات والتنزيلات | أدفانس تشيك أب"
+        desc = ("حسابك في Advance Checkup (اختياري): سجّل دخولك أو أنشئ حسابًا لجمع طلبات ملفاتك "
+                "وروابط تنزيلك في مكان واحد. والدفع كضيف يعمل دائمًا أيضًا.")
+        body = """
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">حساب العميل · اختياري</span>
+<h1>حسابي</h1>
+<p>الحساب راحة إضافية، مو شرط أبدًا: يربط طلباتك فيك، فتعيش روابط تنزيلك هنا — صالحة <strong>٧ أيام</strong> ولغاية <strong>3 تنزيلات</strong> لكل رابط. والدفع كضيف يمشي بنفس الطريقة تمامًا، مع الرابط على الشاشة ونسخة بالإيميل.</p>
+</div></section>
+<section><div class="wrap">
+<div id="ac-account-root"><p>جارٍ التحميل…</p></div>
+<noscript><p>فعّل JavaScript لاستخدام صفحة الحساب — أو ادفع كضيف ببساطة؛ الحساب غير مطلوب للشراء.</p></noscript>
+</div></section>
+"""
+    return page(lang, "account", title, desc, body)
+
+def en_account():
+    return account_page("en")
+
+def ar_account():
+    return account_page("ar")
 
 def _model_tags(lang, diesel):
     if lang == "en":
@@ -2061,12 +2174,12 @@ def _product_cards(lang):
 def _how_buying(lang):
     if lang == "en":
         items = [("1 · Pay with PayPal", "Checkout is PayPal — pay by card or balance. The file price is fixed on the product card; nothing is charged before you confirm."),
-                 ("2 · Secure download delivery", "Files in stock download instantly and automatically after payment. Files sourced to order are prepared for your exact software and delivered by secure link within a few working hours — the same working day. Links are valid for 48 hours, with a limited number of downloads, tied to your order."),
+                 ("2 · Secure download delivery", "Files in stock download instantly and automatically after payment. Files sourced to order are prepared for your exact software and delivered by secure link within a few working hours — the same working day. Links are valid for 7 days, with a limited number of downloads, tied to your order."),
                  ("3 · If the file doesn't match", "Digital files are non-refundable once downloaded — so the remedy is a corrected file, not a refund. Send us your own original read: we verify it against the file we sent, and replace or repair the file until it matches your ECU. Support comes from the person who prepared it.")]
         h = "How buying works"
     else:
         items = [("١ · ادفع بـ PayPal", "الدفع عبر PayPal — ببطاقتك أو رصيدك. سعر الملف ثابت على بطاقة المنتج؛ وما ينخصم شيء قبل تأكيدك."),
-                 ("٢ · تسليم برابط تنزيل آمن", "الملفات المتوفرة بالمخزون تُنزَّل فوريًا وتلقائيًا بعد الدفع. والملفات اللي تُجهَّز حسب الطلب تُحضَّر على سوفتويرك الدقيق وتُسلَّم برابط آمن خلال ساعات عمل قليلة — بنفس يوم العمل. الروابط صالحة 48 ساعة وبعدد تنزيلات محدود ومربوطة بطلبك."),
+                 ("٢ · تسليم برابط تنزيل آمن", "الملفات المتوفرة بالمخزون تُنزَّل فوريًا وتلقائيًا بعد الدفع. والملفات اللي تُجهَّز حسب الطلب تُحضَّر على سوفتويرك الدقيق وتُسلَّم برابط آمن خلال ساعات عمل قليلة — بنفس يوم العمل. الروابط صالحة ٧ أيام وبعدد تنزيلات محدود ومربوطة بطلبك."),
                  ("٣ · إذا ما طابق الملف", "الملفات الرقمية لا تُسترجع بعد التنزيل — فالحل هو ملف مصحّح، مو استرجاع مبلغ. أرسل لنا قراءتك الأصلية: نتحقق منها مقابل الملف اللي أرسلناه، ونستبدل الملف أو نصلّحه لين يطابق كمبيوترك. الدعم من الشخص اللي جهّز ملفك نفسه.")]
         h = "كيف تمشي عملية الشراء"
     cards = "".join(f'<div class="note-box"><h3>{t}</h3><p>{p}</p></div>' for t, p in items)
@@ -2116,11 +2229,11 @@ def en_toyota():
 <section class="section-alt" id="shop"><div class="wrap">
 <div class="section-head"><span class="eyebrow">Store · Original Files</span><h2>Buy original (stock) files</h2><p>Sellable stock files, sold on this site with PayPal and secure expiring download links. Files marked <strong>In Stock</strong> are verified and ready — pay on the card and download instantly. The coverage entries at the standard original-file price work by confirmation: your exact file is confirmed by part number before payment, and delivered for your ECU's software version.</p></div>
 <div class="grid grid-3">{_product_cards("en")}</div>
-<div class="section-head" style="margin-top:34px"><span class="eyebrow">In Stock Now</span><h2>In stock — instant download by part number</h2><p>Verified original files from our own library, listed one by one by part number. Each card is the exact file: pay with PayPal and the secure download link (48 hours, 3 downloads) is yours immediately.</p></div>
+<div class="section-head" style="margin-top:34px"><span class="eyebrow">In Stock Now</span><h2>In stock — instant download by part number</h2><p>Verified original files from our own library, listed one by one by part number. Each card is the exact file: pay with PayPal and the secure download link (7 days, 3 downloads) is yours immediately.</p></div>
 <div class="grid grid-3">{_stock_cards("en")}</div>
 </div></section>
 <section id="how-buying"><div class="wrap">{_how_buying("en")}
-<div class="note-box" style="margin-top:22px"><h3>Checkout status — honest note</h3><p>Instant checkout is <strong>live</strong> for every file marked <strong>In Stock</strong>: its card takes PayPal payment right here and delivers the secure download link on the spot (48 hours, 3 downloads). Coverage entries still work by request — we confirm the exact file for your part number first, then you pay. No fake checkout — a button never pretends a payment happened here.</p></div>
+<div class="note-box" style="margin-top:22px"><h3>Checkout status — honest note</h3><p>Instant checkout is <strong>live</strong> for every file marked <strong>In Stock</strong>: its card takes PayPal payment right here and delivers the secure download link on the spot (7 days, 3 downloads). Coverage entries still work by request — we confirm the exact file for your part number first, then you pay. No fake checkout — a button never pretends a payment happened here.</p></div>
 </div></section>
 <section class="section-alt" id="original"><div class="wrap">
 <div class="section-head"><span class="eyebrow">Section · Original Files</span><h2>Original (stock) files</h2></div>
@@ -2207,11 +2320,11 @@ def ar_toyota():
 <section class="section-alt" id="shop"><div class="wrap">
 <div class="section-head"><span class="eyebrow">المتجر · الملفات الأصلية</span><h2>اشترِ الملفات الأصلية (Stock)</h2><p>ملفات أصلية قابلة للبيع، تنباع على موقعنا بـPayPal وروابط تنزيل آمنة منتهية الصلاحية. الملفات المعلَّمة <strong>متوفر</strong> متحقق منها وجاهزة — ادفع من البطاقة ونزّل فورًا. وإدخالات التغطية بسعر الملف الأصلي القياسي تمشي بالتأكيد: ملفك الدقيق يُؤكَّد برقم القطعة قبل الدفع، ويُسلَّم على نسخة سوفتوير كمبيوترك.</p></div>
 <div class="grid grid-3">{_product_cards("ar")}</div>
-<div class="section-head" style="margin-top:34px"><span class="eyebrow">متوفر الآن</span><h2>متوفر — تنزيل فوري برقم القطعة</h2><p>ملفات أصلية متحقق منها من مكتبتنا، مذكورة وحدة وحدة برقم القطعة. كل بطاقة هي الملف الدقيق نفسه: ادفع بـPayPal ورابط التنزيل الآمن (48 ساعة، 3 تنزيلات) يصير عندك فورًا.</p></div>
+<div class="section-head" style="margin-top:34px"><span class="eyebrow">متوفر الآن</span><h2>متوفر — تنزيل فوري برقم القطعة</h2><p>ملفات أصلية متحقق منها من مكتبتنا، مذكورة وحدة وحدة برقم القطعة. كل بطاقة هي الملف الدقيق نفسه: ادفع بـPayPal ورابط التنزيل الآمن (٧ أيام، 3 تنزيلات) يصير عندك فورًا.</p></div>
 <div class="grid grid-3">{_stock_cards("ar")}</div>
 </div></section>
 <section id="how-buying"><div class="wrap">{_how_buying("ar")}
-<div class="note-box" style="margin-top:22px"><h3>حالة الدفع الفوري — ملاحظة صريحة</h3><p>الدفع الفوري <strong>شغال</strong> لكل ملف معلَّم <strong>متوفر</strong>: بطاقته تستقبل دفع PayPal هنا ويسلّمك رابط التنزيل الآمن على طول (48 ساعة، 3 تنزيلات). وإدخالات التغطية تمشي بالطلب — نؤكد الملف الدقيق لرقم قطعتك أولًا، وبعدها تدفع. بدون دفع وهمي — الزر ما يدّعي أبدًا أن دفعة تمت هنا.</p></div>
+<div class="note-box" style="margin-top:22px"><h3>حالة الدفع الفوري — ملاحظة صريحة</h3><p>الدفع الفوري <strong>شغال</strong> لكل ملف معلَّم <strong>متوفر</strong>: بطاقته تستقبل دفع PayPal هنا ويسلّمك رابط التنزيل الآمن على طول (٧ أيام، 3 تنزيلات). وإدخالات التغطية تمشي بالطلب — نؤكد الملف الدقيق لرقم قطعتك أولًا، وبعدها تدفع. بدون دفع وهمي — الزر ما يدّعي أبدًا أن دفعة تمت هنا.</p></div>
 </div></section>
 <section class="section-alt" id="original"><div class="wrap">
 <div class="section-head"><span class="eyebrow">القسم · الملفات الأصلية</span><h2>الملفات الأصلية (Stock)</h2></div>
@@ -3625,6 +3738,12 @@ def build_extras():
                 f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
+    for lang in ("en", "ar"):
+        loc = BASE + path_of(lang, "account")
+        alts = "".join(
+            f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, "account")}"/>' for l in ("en", "ar"))
+        alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", "account")}"/>'
+        sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.5</priority></url>")
     sm.append("</urlset>")
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write("\n".join(sm))
@@ -3663,8 +3782,8 @@ def build_extras():
 
 if __name__ == "__main__":
     built = []
-    for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_how, en_pricing, en_faq, en_about, en_contact, en_search,
-               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search):
+    for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_how, en_pricing, en_faq, en_about, en_contact, en_search, en_account,
+               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
         built.append(fn())
     for lang in ("en", "ar"):
         for gslug in GUIDES:

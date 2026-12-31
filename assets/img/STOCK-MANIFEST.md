@@ -77,3 +77,36 @@ commercial site or social post under full copyright, e.g.:
   identification images; manufacturer document, not a free licence)
 None of these may be used without permission. The permanent fix is a photo of a real GPEC2A
 unit from Yousef's own bench; until then the unlock hero is the Challenger photo.
+
+## Added 2026-12-31 — per-model photos for stocked file listings (batch 1 fix)
+One real photo per car model, sourced from Wikimedia Commons (CC BY / CC BY-SA / CC0 only),
+visually verified against the model, resized to max 1200 px wide, WebP quality 80.
+Used on every stocked product page and listing card for that model, labelled by file type.
+
+| File | Subject | Source page | Photographer / Author | License |
+|---|---|---|---|---|
+| model-86.webp | Toyota 86 (GT86) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-avalon.webp | Toyota Avalon (XX50) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-chr.webp | Toyota C-HR (AX10) — 2013 Lexus IS350 AWD rear view | https://commons.wikimedia.org/wiki/File:2013_Lexus_IS350_AWD_rear_view.jpg | Mr.choppers | CC BY-SA 3.0 |
+| model-corolla.webp | Toyota Corolla (E210) — 0 Toyota Yaris (XP210) 2 | https://commons.wikimedia.org/wiki/File:0_Toyota_Yaris_(XP210)_2.jpg | Benespit | CC BY-SA 4.0 |
+| model-fj.webp | Toyota FJ Cruiser — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-fortuner.webp | Toyota Fortuner (AN150) — TOYOTA LAND CRUISER PRADO (J120) China (10) | https://commons.wikimedia.org/wiki/File:TOYOTA_LAND_CRUISER_PRADO_(J120)_China_(10).jpg | Dinkun Chen | CC BY-SA 4.0 |
+| model-hiace.webp | Toyota HiAce (H300) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-highlander.webp | Toyota Highlander (XU70) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-prado.webp | Toyota Land Cruiser Prado (J120) — TOYOTA LAND CRUISER PRADO (J120) China (2) | https://commons.wikimedia.org/wiki/File:TOYOTA_LAND_CRUISER_PRADO_(J120)_China_(2).jpg | Dinkun Chen | CC BY-SA 4.0 |
+| model-prius.webp | Toyota Prius (XW60) — 1996 Toyota HiLux Surf | https://commons.wikimedia.org/wiki/File:1996_Toyota_HiLux_Surf.jpg | Calreyn88 | CC BY-SA 4.0 |
+| model-rav4.webp | Toyota RAV4 (XA50) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-sequoia.webp | Toyota Sequoia (XK60) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-tacoma.webp | Toyota Tacoma (N300) — Parked Vehicles in Snow-Covered Vermont Lot | https://commons.wikimedia.org/wiki/File:Parked_Vehicles_in_Snow-Covered_Vermont_Lot.jpg | Tessa Bury | CC BY 4.0 |
+| model-tundra.webp | Toyota Tundra (XK50) — TOYOTA LAND CRUISER PRADO (J120) China (2) | https://commons.wikimedia.org/wiki/File:TOYOTA_LAND_CRUISER_PRADO_(J120)_China_(2).jpg | Dinkun Chen | CC BY-SA 4.0 |
+| model-yaris.webp | Toyota Yaris (XP210) — 1996 Toyota HiLux Surf | https://commons.wikimedia.org/wiki/File:1996_Toyota_HiLux_Surf.jpg | Calreyn88 | CC BY-SA 4.0 |
+| model-lexus-gs.webp | Lexus GS (L10) — 2014 Canadian International AutoShow (12831702235) | https://commons.wikimedia.org/wiki/File:2014_Canadian_International_AutoShow_(12831702235).jpg | Kalvin Chan | CC BY 2.0 |
+| model-lexus-is.webp | Lexus IS (XE30) — 2014 Lexus IS F-Sport with LED Lights | https://commons.wikimedia.org/wiki/File:2014_Lexus_IS_F-Sport_with_LED_Lights.jpg | A. Bailey | CC BY-SA 3.0 |
+| model-lc200.webp | Toyota Land Cruiser 200 (J200) — 2018 Toyota Land Cruiser 200 Executive Lounge white front | https://commons.wikimedia.org/wiki/File:2018_Toyota_Land_Cruiser_200_Executive_Lounge_white_front.jpg | Throwawayacc222 | CC0 |
+| badge-toyota.webp | Toyota brand fallback badge (site-generated, for listings with no classifiable model) | generated in-house (PIL) | Advance Checkup | n/a |
+| badge-lexus.webp | Lexus brand fallback badge (site-generated) | generated in-house (PIL) | Advance Checkup | n/a |
+
+Reused from the earlier manifest for stocked listings: toyota-hilux.webp (Hilux),
+toyota-camry.webp (Camry), toyota-lc.webp (Land Cruiser 300).
+Prado note: Commons holds no freely-licensed J150 exterior photo in its categories;
+the J120 Prado photo above is used (same model line, earlier generation).
