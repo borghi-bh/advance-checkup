@@ -88,7 +88,11 @@ window.AC_PAYPAL_CLIENT_ID = AC_PAYPAL_CLIENT_ID;
       sendBtn.addEventListener('click',function(){
         calc();
         if(!validate()){return;}
-        window.open(form.getAttribute('data-form-url'),'_blank','noopener');
+        var details=curLines.join('\n');
+        if(curTotal>0){details+='\nTotal: '+(curQuote?'from ':'')+'$'+curTotal;}
+        if(window.AC_openRequest){
+          window.AC_openRequest('Tuning File Service',details);
+        }
       });
     }
     var payBtn=form.querySelector('.tune-pay');
@@ -115,32 +119,111 @@ window.AC_PAYPAL_CLIENT_ID = AC_PAYPAL_CLIENT_ID;
   var forms=document.querySelectorAll('form.tune-form');
   for(var i=0;i<forms.length;i++){setupTuning(forms[i]);}
 
-  /* ---------- store buy buttons (state design for PayPal Checkout) ----------
-     States: default → processing (click feedback) → success (request opened).
-     Until the backend + PayPal app are live (AC_PAYPAL_CLIENT_ID is still the
-     placeholder), the button follows its href to the request form with the
-     product pre-referenced in the card copy. No payment is simulated here. */
-  var buyBtns=document.querySelectorAll('[data-buy]');
-  for(var b=0;b<buyBtns.length;b++){
-    (function(btn){
-      btn.setAttribute('data-state','default');
-      btn.addEventListener('click',function(){
-        if(window.AC_PAYPAL_CLIENT_ID && window.AC_PAYPAL_CLIENT_ID!=="PAYPAL_CLIENT_ID_PLACEHOLDER"){
-          return; /* live checkout hook: PayPal Buttons render target */
+  /* ---------- native request modal ---------- */
+  var overlay=document.getElementById('ac-request');
+  if(overlay&&window.AC_REQ){
+    var form=overlay.querySelector('.req-form');
+    var success=overlay.querySelector('.req-success');
+    var errBox=overlay.querySelector('.req-error');
+    var submitBtn=overlay.querySelector('.req-submit');
+    var serviceInput=overlay.querySelector('input[name="service"]');
+    var msgInput=overlay.querySelector('textarea[name="message"]');
+    var lastFocus=null;
+    function showError(msg){
+      if(errBox){errBox.textContent=msg;errBox.hidden=false;errBox.style.display='block';}
+    }
+    function hideError(){if(errBox){errBox.hidden=true;errBox.style.display='none';}}
+    window.AC_openRequest=function(service,details){
+      lastFocus=document.activeElement;
+      if(form){form.hidden=false;}
+      if(success){success.hidden=true;}
+      hideError();
+      if(serviceInput&&service){serviceInput.value=service;}
+      if(msgInput&&details){msgInput.value=details;}
+      overlay.hidden=false;
+      document.body.style.overflow='hidden';
+      var first=overlay.querySelector('input[name="name"]');
+      if(first){first.focus();}
+    };
+    function closeModal(){
+      overlay.hidden=true;
+      document.body.style.overflow='';
+      if(lastFocus&&lastFocus.focus){lastFocus.focus();}
+    }
+    var closers=overlay.querySelectorAll('[data-close]');
+    for(var c=0;c<closers.length;c++){closers[c].addEventListener('click',closeModal);}
+    overlay.addEventListener('click',function(ev){if(ev.target===overlay){closeModal();}});
+    document.addEventListener('keydown',function(ev){
+      if(ev.key==='Escape'&&!overlay.hidden){closeModal();}
+    });
+    document.addEventListener('click',function(ev){
+      var btn=ev.target.closest?ev.target.closest('.js-request'):null;
+      if(!btn||overlay.contains(btn)){return;}
+      var svc=btn.getAttribute('data-service')||'';
+      if(!svc){
+        var card=btn.closest('article, .card, section');
+        var h=card?card.querySelector('h1, h2, h3'):null;
+        svc=h?h.textContent.replace(/\s+/g,' ').trim():'';
+      }
+      if(!svc){var h1=document.querySelector('h1');svc=h1?h1.textContent.replace(/\s+/g,' ').trim():'';}
+      window.AC_openRequest(svc,'');
+    });
+    if(form){
+      form.addEventListener('submit',function(ev){
+        ev.preventDefault();
+        hideError();
+        var cfg=window.AC_REQ;
+        var data={};
+        var fd=new FormData(form);
+        fd.forEach(function(v,k){data[k]=String(v).trim();});
+        if(!data.name||!data.email||!data.vehicle||!data.service){
+          showError(cfg.req);return;
         }
-        var original=btn.textContent;
-        btn.setAttribute('data-state','processing');
-        btn.textContent=btn.getAttribute('data-processing')||'Preparing…';
-        setTimeout(function(){
-          btn.setAttribute('data-state','success');
-          btn.textContent=btn.getAttribute('data-success')||'Request opened ✓';
-          setTimeout(function(){
-            btn.setAttribute('data-state','default');
-            btn.textContent=original;
-          },4000);
-        },650);
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)){
+          showError(cfg.badEmail);return;
+        }
+        data.lang=cfg.lang;
+        var original=submitBtn.innerHTML;
+        submitBtn.disabled=true;
+        submitBtn.textContent=cfg.sending;
+        fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+          .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+          .then(function(res){
+            submitBtn.disabled=false;submitBtn.innerHTML=original;
+            if(res.ok&&res.j&&res.j.reference){
+              var ref=overlay.querySelector('.req-ref');
+              if(ref){ref.textContent=res.j.reference;}
+              form.hidden=true;
+              if(success){success.hidden=false;}
+            }else{
+              showError(cfg.err);
+            }
+          })
+          .catch(function(){
+            submitBtn.disabled=false;submitBtn.innerHTML=original;
+            showError(cfg.err+' '+cfg.email);
+          });
       });
-    })(buyBtns[b]);
+    }
+  }
+
+  /* ---------- language menu ---------- */
+  var langMenus=document.querySelectorAll('.lang-menu');
+  for(var lm=0;lm<langMenus.length;lm++){
+    (function(menu){
+      var btn=menu.querySelector('.lang-btn');
+      var pop=menu.querySelector('.lang-pop');
+      if(!btn||!pop){return;}
+      btn.addEventListener('click',function(ev){
+        ev.stopPropagation();
+        var open=pop.hidden;
+        pop.hidden=!open;
+        btn.setAttribute('aria-expanded',open?'true':'false');
+      });
+      document.addEventListener('click',function(ev){
+        if(!menu.contains(ev.target)){pop.hidden=true;btn.setAttribute('aria-expanded','false');}
+      });
+    })(langMenus[lm]);
   }
 
   /* ---------- site search ---------- */
@@ -181,10 +264,10 @@ window.AC_PAYPAL_CLIENT_ID = AC_PAYPAL_CLIENT_ID;
   function fallbackHTML(){
     if(LANG==='ar'){
       return '<div class="search-fallback"><p>ما لقيت اللي تبيه؟ أرسل طلبك وسنؤكد التوفر برقم القطعة.</p>'+
-             '<a class="btn btn-sm" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">اطلبه — نموذج الطلب</a></div>';
+             '<button class="btn btn-sm js-request" type="button">اطلبه — أرسل طلبًا</button></div>';
     }
     return '<div class="search-fallback"><p>Can’t find it? Send a request — we confirm availability by part number.</p>'+
-           '<a class="btn btn-sm" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Request it — order form</a></div>';
+           '<button class="btn btn-sm js-request" type="button">Request it — send a request</button></div>';
   }
   function itemHTML(r){
     return '<a class="search-item" href="'+entryUrl(r.e)+'"><span class="search-item-t">'+r.d.t+'</span>'+

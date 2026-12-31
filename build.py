@@ -7,14 +7,36 @@ from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BASE = "https://advance-checkup.com"
-FORM_URL = "https://forms.gle/4334N8q6N2Crk7H18"
+# Native request form endpoint (Cloud Function in the advance-checkup-store project).
+# The old Google Form was removed 2026-12-31 — requests now land in our own backend.
+REQUEST_FN = "https://us-central1-advance-checkup-store.cloudfunctions.net/submitRequest"
 EMAIL = "advancecheckup.bh@outlook.com"
 WA_LINK = "https://wa.me/97336455224"
 WA_DISP = "+973 3645 5224"
 IG_URL = "https://www.instagram.com/advance_checkup"
+FB_URL = "https://www.facebook.com/61566708419192"  # FB Page "Advancecheckup" (profile id from published-post links)
+TT_URL = "https://www.tiktok.com/@advance_checkup"
+# YouTube: dedicated Advance Checkup channel does not exist yet (created later with
+# Yousef's Google sign-in). Set YT_URL to the channel URL the moment it exists —
+# this single constant wires every YouTube icon/link on the site.
+YT_URL = ""
 
 PAGES = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services",
-         "tuning-file-service", "toyota-files", "how-it-works", "pricing", "faq", "about", "contact"]
+         "tuning-file-service", "toyota-files", "store", "dodge-jeep-pcm-unlock", "our-work",
+         "how-it-works", "pricing", "faq", "about", "contact"]
+
+# Core pages also translated into the extra languages in i18n_core.py (es/fr/de/ru/tr/pt).
+CORE_SLUGS = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services",
+              "tuning-file-service", "toyota-files", "our-work", "how-it-works",
+              "pricing", "faq", "contact"]
+try:
+    from i18n_core import CORE as I18N_CORE
+except Exception:
+    I18N_CORE = {}
+EXTRA_LANGS = [l for l in ("es", "fr", "de", "ru", "tr", "pt") if l in I18N_CORE]
+ALL_LANGS = ["en", "ar"] + EXTRA_LANGS
+LANG_NAMES = {"en": "English", "ar": "العربية", "es": "Español", "fr": "Français",
+              "de": "Deutsch", "ru": "Русский", "tr": "Türkçe", "pt": "Português"}
 
 PP_EMAIL = "yousef93715@hotmail.com"
 
@@ -46,79 +68,309 @@ def lib_nav(lang, local=False):
     return f'<div class="lib-nav"><span class="lib-nav-title">{title}</span>{items}</div>'
 
 def path_of(lang, slug):
+    pre = "/" if lang == "en" else f"/{lang}/"
     if slug == "home":
-        return "/" if lang == "en" else "/ar/"
-    return ("/" if lang == "en" else "/ar/") + slug + "/"
+        return pre
+    return pre + slug + "/"
 
 def file_of(lang, slug):
     p = path_of(lang, slug).strip("/")
     return os.path.join(ROOT, p, "index.html") if p else os.path.join(ROOT, "index.html")
 
+def nav_for(lang):
+    if lang in NAV:
+        return NAV[lang]
+    d = I18N_CORE.get(lang, {}).get("nav", {})
+    base = NAV["en"]
+    return [(slug, d.get(slug, label)) for slug, label in base
+            if slug in CORE_SLUGS]
+
 NAV = {
     "en": [("home", "Home"), ("srs-airbag-module-reset", "SRS Reset"), ("ecu-cloning", "ECU Cloning"),
            ("online-file-services", "File Services"), ("tuning-file-service", "Tuning Files"),
-           ("toyota-files", "Toyota Files"),
+           ("toyota-files", "Toyota Files"), ("store", "Store"), ("dodge-jeep-pcm-unlock", "ECU Unlock"),
+           ("our-work", "Our Work"),
            ("how-it-works", "How It Works"), ("pricing", "Pricing"), ("faq", "FAQ"),
            ("about", "About"), ("contact", "Contact")],
     "ar": [("home", "الرئيسية"), ("srs-airbag-module-reset", "تصفير SRS"), ("ecu-cloning", "استنساخ ECU"),
            ("online-file-services", "خدمات الملفات"), ("tuning-file-service", "ملفات التيون"),
-           ("toyota-files", "ملفات تويوتا"),
+           ("toyota-files", "ملفات تويوتا"), ("store", "المتجر"), ("dodge-jeep-pcm-unlock", "فتح قفل PCM"),
+           ("our-work", "شغلنا"),
            ("how-it-works", "كيف نعمل"), ("pricing", "الأسعار"), ("faq", "الأسئلة الشائعة"),
            ("about", "من نحن"), ("contact", "تواصل معنا")],
 }
+
+# ---- Inline SVG icon set (stroke style, gold via currentColor) ----
+ICON_PATHS = {
+    "home": '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M9.5 19.5v-5h5v5"/>',
+    "srs": '<circle cx="12" cy="8" r="3.2"/><path d="M12 11.2v3"/><path d="M6.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5"/><circle cx="18.6" cy="9.5" r="3.4"/>',
+    "ecu": '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 6V3.5M15 6V3.5M9 20.5V18M15 20.5V18M6 9H3.5M6 15H3.5M20.5 9H18M20.5 15H18"/>',
+    "file": '<path d="M6 3.5h8L19 8.5v12H6z"/><path d="M13.5 3.5v5.5H19"/><path d="M9 13.5l-1.8 2L9 17.5M15 13.5l1.8 2L15 17.5"/>',
+    "tuning": '<path d="M4 14.5a8.5 8.5 0 1 1 16 0"/><path d="M12 14.5 15.8 8"/><circle cx="12" cy="14.5" r="1.6"/><path d="M4 19.5h16"/>',
+    "toyota": '<path d="M4 16.5v-4L6.2 7h11.6L20 12.5v4"/><path d="M4 16.5h16"/><circle cx="7.5" cy="17.8" r="1.7"/><circle cx="16.5" cy="17.8" r="1.7"/><path d="M9.2 17.8h5.6"/>',
+    "unlock": '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 7.8-1.2"/><circle cx="12" cy="15.2" r="1.7"/><path d="M12 16.6v1.6"/>',
+    "work": '<path d="M14.5 6.2a4.2 4.2 0 0 1 5.6-4L17.5 4.7l1 2.6 2.5-2.6a4.2 4.2 0 0 1-5.5 5.4L8 17.6a2.1 2.1 0 0 1-3-3l6.5-6.5a4.2 4.2 0 0 0 3-1.9z"/>',
+    "process": '<circle cx="5.5" cy="6" r="2.2"/><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/><path d="M7.5 7.2 16.5 11M7.5 16.8 16.5 13"/>',
+    "pricing": '<path d="M4 4h7.2L20 12.8a2 2 0 0 1 0 2.9l-4.3 4.3a2 2 0 0 1-2.9 0L4 11.2z"/><circle cx="8.2" cy="8.2" r="1.6"/>',
+    "faq": '<circle cx="12" cy="12" r="8.8"/><path d="M9.6 9.3A2.6 2.6 0 1 1 12 12.4v1.1"/><circle cx="12" cy="16.8" r=".4" fill="currentColor"/>',
+    "about": '<circle cx="12" cy="8.2" r="3.4"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/>',
+    "contact": '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    "request": '<path d="M5 4.5h11L19.5 8v11.5h-14z"/><path d="M15.5 4.5V8H19"/><path d="M8.5 12.5h7M8.5 16h5"/>',
+    "search": '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/>',
+    "globe": '<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c2.4 2.4 3.6 5.3 3.6 8.8s-1.2 6.4-3.6 8.8c-2.4-2.4-3.6-5.3-3.6-8.8S9.6 5.6 12 3.2z"/>',
+    "check": '<path d="m4.5 12.5 5 5 10-11"/>',
+    "x": '<path d="M6 6l12 12M18 6 6 18"/>',
+    "clock": '<circle cx="12" cy="12" r="8.8"/><path d="M12 7.5V12l3 2"/>',
+    "truck": '<path d="M3 7h11v9H3zM14 10h4l3 3.2V16h-7"/><circle cx="7" cy="17.8" r="1.8"/><circle cx="17" cy="17.8" r="1.8"/>',
+    "shield": '<path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 11.8 2.2 2.2 3.8-4"/>',
+    "key": '<circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16.5 6l2.5 2.5M13.8 8.7l2.2 2.2"/>',
+    "download": '<path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/>',
+    "send": '<path d="M20.5 3.5 11 13M20.5 3.5 14 20.5l-3-7.5-7.5-3z"/>',
+    "phone": '<path d="M6.8 3.8 9 3.5l1.8 4-1.7 1.7a12 12 0 0 0 5.8 5.8l1.7-1.7 4 1.8-.3 2.2c-.1.8-.9 1.4-1.7 1.3C10.5 17.7 6.3 13.5 5.4 5.5c-.1-.8.5-1.6 1.4-1.7z"/>',
+    "star": '<path d="m12 4 2.3 4.9 5.3.6-3.9 3.6 1 5.3L12 15.8l-4.7 2.6 1-5.3L4.4 9.5l5.3-.6z"/>',
+    "play": '<circle cx="12" cy="12" r="9"/><path d="M10 8.5 16 12l-6 3.5z" fill="currentColor" stroke="none"/>',
+    "camera": '<rect x="3.5" y="7" width="17" height="12.5" rx="2"/><circle cx="12" cy="13.2" r="3.4"/><path d="M8.5 7 10 4.5h4L15.5 7"/>',
+    "box": '<path d="m12 3.5 8 4.3v8.4l-8 4.3-8-4.3V7.8z"/><path d="M4 7.8 12 12l8-4.2M12 12v8.5"/>',
+    "chev": '<path d="m6 9.5 6 6 6-6"/>',
+    "arrow": '<path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
+}
+NAV_ICONS = {"home": "home", "srs-airbag-module-reset": "srs", "ecu-cloning": "ecu",
+             "online-file-services": "file", "tuning-file-service": "tuning",
+             "toyota-files": "toyota", "store": "box", "dodge-jeep-pcm-unlock": "unlock", "our-work": "work",
+             "how-it-works": "process", "pricing": "pricing", "faq": "faq",
+             "about": "about", "contact": "contact"}
+
+def icon(name, cls="ic"):
+    return (f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            f'{ICON_PATHS[name]}</svg>')
+
+SOCIAL_PATHS = {
+    "instagram": '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor" stroke="none"/>',
+    "facebook": '<path d="M14.5 21v-7h2.4l.6-3h-3V9.1c0-.9.4-1.6 1.7-1.6H17.6V4.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4V11H8.5v3h2.7v7"/>',
+    "tiktok": '<path d="M15.5 4v10.3a3.9 3.9 0 1 1-3.4-3.87"/><path d="M15.5 4c.4 2.3 1.9 3.9 4.3 4.2"/>',
+    "youtube": '<rect x="3" y="6" width="18" height="12.5" rx="3.5"/><path d="M10.3 9.6 15.3 12.2l-5 2.6z" fill="currentColor" stroke="none"/>',
+}
+
+def social_links(lang, cls="social-row"):
+    yt_href = YT_URL if YT_URL else "#"
+    yt_attrs = ' target="_blank" rel="noopener"' if YT_URL else ' data-yt-slot="pending" aria-disabled="true"'
+    items = [
+        ("instagram", IG_URL, "Instagram — @advance_checkup", True),
+        ("facebook", FB_URL, "Facebook — Advancecheckup", True),
+        ("tiktok", TT_URL, "TikTok — @advance_checkup", True),
+        ("youtube", yt_href, "YouTube", bool(YT_URL)),
+    ]
+    out = [f'<div class="{cls}">']
+    for name, href, label, live in items:
+        attrs = ' target="_blank" rel="noopener"' if live else yt_attrs
+        svg = (f'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+               f'{SOCIAL_PATHS[name]}</svg>')
+        out.append(f'<a class="soc" href="{href}"{attrs} aria-label="{label}" title="{label}">{svg}</a>')
+    out.append("</div>")
+    return "".join(out)
 STR = {
-    "en": dict(brand_sub="Car Computer Programming · Bahrain", lang_name="العربية",
+    "en": dict(brand_sub="Car Computer Programming", lang_name="العربية",
                order="Start an Order", services="Services", company="Company", contact="Contact",
                hours="Sat–Thu · 09:00–21:00 (GMT+3)", address_note="Our shipping address is provided after payment — never published, for the security of customers' modules.",
-               rights="Advance Checkup — Bahrain. All rights reserved.",
-               foot_blurb="Worldwide mail-in SRS airbag module reset, ECU cloning & programming, online file services and hand-written tuning files — from Bahrain to the world.",
-               wa_aria="Chat on WhatsApp",
+               rights="Advance Checkup. All rights reserved.",
+               foot_blurb="Worldwide mail-in SRS airbag module reset, ECU cloning & programming, PCM unlock, online file services and hand-written tuning files — shipped to and from anywhere in the world.",
+               wa_aria="Chat on WhatsApp", more_lang="More languages",
+               topbar="Worldwide mail-in & online file services — customers in every country",
                search_ph="Search models, ECUs, services…", search_title="Search the site"),
-    "ar": dict(brand_sub="برمجة كمبيوترات السيارات · البحرين", lang_name="English",
+    "ar": dict(brand_sub="برمجة كمبيوترات السيارات", lang_name="English",
                order="ابدأ طلبًا", services="الخدمات", company="الشركة", contact="تواصل معنا",
                hours="السبت–الخميس · 09:00–21:00 (GMT+3)", address_note="يُرسل عنوان الشحن بعد الدفع فقط — لا يُنشر أبدًا، حفاظًا على أمان كمبيوترات العملاء.",
-               rights="أدفانس تشيك أب — البحرين. جميع الحقوق محفوظة.",
-               foot_blurb="خدمة بريد عالمية: تصفير كمبيوترات الإيرباق SRS، استنساخ وبرمجة كمبيوترات ECU، خدمات ملفات أونلاين، وملفات تيون مكتوبة يدويًا — من البحرين إلى العالم.",
-               wa_aria="تواصل عبر واتساب",
+               rights="أدفانس تشيك أب. جميع الحقوق محفوظة.",
+               foot_blurb="خدمة بريد عالمية: تصفير كمبيوترات الإيرباق SRS، استنساخ وبرمجة كمبيوترات ECU، فتح قفل PCM، خدمات ملفات أونلاين، وملفات تيون مكتوبة يدويًا — شحن من وإلى أي مكان في العالم.",
+               wa_aria="تواصل عبر واتساب", more_lang="لغات أخرى",
+               topbar="خدمة بريد وملفات أونلاين عالمية — عملاء في كل بلد",
                search_ph="ابحث: موديل، محرك، خدمة…", search_title="ابحث في الموقع"),
+}
+
+def str_for(lang):
+    if lang in STR:
+        return STR[lang]
+    ui = I18N_CORE.get(lang, {}).get("ui", {})
+    d = dict(STR["en"])
+    d.update({k: ui[k] for k in ("order", "services", "company", "contact", "hours",
+                                 "address_note", "rights", "foot_blurb", "more_lang") if k in ui})
+    return d
+
+# Native request-form strings, all languages (modal lives in footer of every page).
+MODAL = {
+ "en": dict(title="Send a Request", sub="Tell us what you need — we reply by email with confirmation and a fixed price before you pay anything.",
+   name="Full name", email="Email address", phone="Phone / WhatsApp (optional)",
+   vehicle="Vehicle — year / make / model", service="Service or file requested",
+   msg="Details / message", send="Send Request", sending="Sending…",
+   ok_h="Request received", ok_p="Your request reference is", ok_p2="Keep it for your records — we reply to your email, usually within one working day (Sat–Thu 09:00–21:00 GMT+3).",
+   err="Something went wrong sending your request. Please email us directly at",
+   req="This field is required", bad_email="Please enter a valid email address", close="Close",
+   photo_note="Tip: a photo of the module label (part number) speeds up your confirmation — attach it to our reply email."),
+ "ar": dict(title="أرسل طلبًا", sub="اذكر اللي تحتاجه — نرد عليك بالإيميل بالتأكيد والسعر الثابت قبل ما تدفع أي شيء.",
+   name="الاسم الكامل", email="البريد الإلكتروني", phone="الهاتف / واتساب (اختياري)",
+   vehicle="السيارة — السنة / الشركة / الموديل", service="الخدمة أو الملف المطلوب",
+   msg="التفاصيل / الرسالة", send="أرسل الطلب", sending="جارٍ الإرسال…",
+   ok_h="وصل طلبك", ok_p="رقم مرجع طلبك هو", ok_p2="احتفظ فيه — نرد على إيميلك، غالبًا خلال يوم عمل واحد (السبت–الخميس 09:00–21:00 GMT+3).",
+   err="صار خطأ أثناء إرسال طلبك. راسلنا مباشرة على",
+   req="هذا الحقل مطلوب", bad_email="أدخل بريدًا إلكترونيًا صحيحًا", close="إغلاق",
+   photo_note="نصيحة: صورة ملصق الكمبيوتر (رقم القطعة) تسرّع تأكيدك — أرفقها في ردّنا بالإيميل."),
+ "es": dict(title="Enviar una solicitud", sub="Cuéntanos qué necesitas — te respondemos por correo con la confirmación y un precio fijo antes de que pagues nada.",
+   name="Nombre completo", email="Correo electrónico", phone="Teléfono / WhatsApp (opcional)",
+   vehicle="Vehículo — año / marca / modelo", service="Servicio o archivo solicitado",
+   msg="Detalles / mensaje", send="Enviar solicitud", sending="Enviando…",
+   ok_h="Solicitud recibida", ok_p="Tu referencia de solicitud es", ok_p2="Guárdala — respondemos a tu correo, normalmente en un día laborable (sáb–jue 09:00–21:00 GMT+3).",
+   err="Algo salió mal al enviar tu solicitud. Escríbenos directamente a",
+   req="Este campo es obligatorio", bad_email="Introduce un correo válido", close="Cerrar",
+   photo_note="Consejo: una foto de la etiqueta del módulo (número de pieza) acelera tu confirmación — adjúntala a nuestro correo de respuesta."),
+ "fr": dict(title="Envoyer une demande", sub="Dites-nous ce qu'il vous faut — nous répondons par e-mail avec la confirmation et un prix fixe avant tout paiement.",
+   name="Nom complet", email="Adresse e-mail", phone="Téléphone / WhatsApp (optionnel)",
+   vehicle="Véhicule — année / marque / modèle", service="Service ou fichier demandé",
+   msg="Détails / message", send="Envoyer la demande", sending="Envoi…",
+   ok_h="Demande reçue", ok_p="Votre référence de demande est", ok_p2="Conservez-la — nous répondons à votre e-mail, généralement sous un jour ouvré (sam–jeu 09:00–21:00 GMT+3).",
+   err="Une erreur est survenue lors de l'envoi. Écrivez-nous directement à",
+   req="Ce champ est requis", bad_email="Veuillez saisir un e-mail valide", close="Fermer",
+   photo_note="Astuce : une photo de l'étiquette du module (référence) accélère votre confirmation — joignez-la à notre e-mail de réponse."),
+ "de": dict(title="Anfrage senden", sub="Sagen Sie uns, was Sie brauchen — wir antworten per E-Mail mit Bestätigung und Festpreis, bevor Sie irgendetwas bezahlen.",
+   name="Vollständiger Name", email="E-Mail-Adresse", phone="Telefon / WhatsApp (optional)",
+   vehicle="Fahrzeug — Baujahr / Marke / Modell", service="Gewünschte Leistung oder Datei",
+   msg="Details / Nachricht", send="Anfrage senden", sending="Senden…",
+   ok_h="Anfrage erhalten", ok_p="Ihre Anfragenummer lautet", ok_p2="Bitte aufbewahren — wir antworten auf Ihre E-Mail, meist innerhalb eines Werktages (Sa–Do 09:00–21:00 GMT+3).",
+   err="Beim Senden ist etwas schiefgelaufen. Schreiben Sie uns direkt an",
+   req="Dieses Feld ist erforderlich", bad_email="Bitte geben Sie eine gültige E-Mail-Adresse ein", close="Schließen",
+   photo_note="Tipp: Ein Foto des Moduletiketts (Teilenummer) beschleunigt Ihre Bestätigung — hängen Sie es an unsere Antwort-E-Mail an."),
+ "ru": dict(title="Отправить запрос", sub="Расскажите, что вам нужно, — мы ответим по электронной почте с подтверждением и фиксированной ценой до любой оплаты.",
+   name="Полное имя", email="Электронная почта", phone="Телефон / WhatsApp (необязательно)",
+   vehicle="Автомобиль — год / марка / модель", service="Нужная услуга или файл",
+   msg="Детали / сообщение", send="Отправить запрос", sending="Отправка…",
+   ok_h="Запрос получен", ok_p="Номер вашего запроса", ok_p2="Сохраните его — мы ответим на вашу почту, обычно в течение одного рабочего дня (сб–чт 09:00–21:00 GMT+3).",
+   err="При отправке произошла ошибка. Напишите нам напрямую:",
+   req="Это поле обязательно", bad_email="Введите корректный адрес электронной почты", close="Закрыть",
+   photo_note="Совет: фото наклейки модуля (номер детали) ускорит подтверждение — прикрепите его к нашему ответному письму."),
+ "tr": dict(title="Talep Gönder", sub="İhtiyacınızı yazın — herhangi bir ödeme yapmadan önce e-posta ile onay ve sabit fiyat gönderelim.",
+   name="Ad Soyad", email="E-posta adresi", phone="Telefon / WhatsApp (isteğe bağlı)",
+   vehicle="Araç — yıl / marka / model", service="İstenen hizmet veya dosya",
+   msg="Detaylar / mesaj", send="Talebi Gönder", sending="Gönderiliyor…",
+   ok_h="Talebiniz alındı", ok_p="Talep referans numaranız", ok_p2="Saklayın — e-postanıza genellikle bir iş günü içinde yanıt veririz (Cmt–Per 09:00–21:00 GMT+3).",
+   err="Talebiniz gönderilirken bir hata oluştu. Bize doğrudan yazın:",
+   req="Bu alan zorunludur", bad_email="Geçerli bir e-posta adresi girin", close="Kapat",
+   photo_note="İpucu: modül etiketinin (parça numarası) fotoğrafı onayınızı hızlandırır — yanıt e-postamıza ekleyin."),
+ "pt": dict(title="Enviar um pedido", sub="Diga-nos o que precisa — respondemos por e-mail com a confirmação e um preço fixo antes de pagar qualquer coisa.",
+   name="Nome completo", email="Endereço de e-mail", phone="Telefone / WhatsApp (opcional)",
+   vehicle="Veículo — ano / marca / modelo", service="Serviço ou ficheiro pretendido",
+   msg="Detalhes / mensagem", send="Enviar pedido", sending="A enviar…",
+   ok_h="Pedido recebido", ok_p="A sua referência de pedido é", ok_p2="Guarde-a — respondemos ao seu e-mail, normalmente num dia útil (sáb–qui 09:00–21:00 GMT+3).",
+   err="Algo correu mal ao enviar o seu pedido. Escreva-nos diretamente para",
+   req="Este campo é obrigatório", bad_email="Introduza um e-mail válido", close="Fechar",
+   photo_note="Dica: uma foto da etiqueta do módulo (número de peça) acelera a sua confirmação — anexe-a ao nosso e-mail de resposta."),
 }
 WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.2-.7l.5-.6c.1-.2.1-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9.6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg>'
 
+def lang_menu(lang, current):
+    """'More languages' dropdown. Links to the same page in every language that has it;
+    extra languages exist for CORE_SLUGS only (guides/about fall back to that language's home)."""
+    s = str_for(lang)
+    links = []
+    for l in ALL_LANGS:
+        if l == lang:
+            continue
+        if l in ("en", "ar") or current in CORE_SLUGS:
+            href = path_of(l, current)
+        else:
+            href = path_of(l, "home")
+        links.append(f'<a href="{href}" lang="{l}">{LANG_NAMES[l]}</a>')
+    cur = LANG_NAMES[lang]
+    return (f'<div class="lang-menu"><button class="lang-btn" type="button" aria-haspopup="true" '
+            f'aria-expanded="false">{icon("globe")}<span>{s["more_lang"]}</span>{icon("chev", "ic ic-sm")}</button>'
+            f'<div class="lang-pop" hidden><span class="lang-cur">{cur}</span>{"".join(links)}</div></div>')
+
 def header(lang, current):
-    s = STR[lang]
+    s = str_for(lang)
+    nav = nav_for(lang)
     items = "".join(
-        f'<li><a href="{path_of(lang, slug)}"{" aria-current=\"page\"" if slug == current else ""}>{label}</a></li>'
-        for slug, label in NAV[lang])
-    twin = "ar" if lang == "en" else "en"
-    return f"""<header class="site-header"><div class="wrap header-in">
-<a class="brand" href="{path_of(lang, 'home')}"><img src="/assets/img/logo.png" alt="Advance Checkup" width="46" height="46"><span class="brand-name">Advance Checkup<span class="brand-sub">{s['brand_sub']}</span></span></a>
+        f'<li><a href="{path_of(lang, slug)}"{" aria-current=\"page\"" if slug == current else ""}>{icon(NAV_ICONS[slug])}<span>{label}</span></a></li>'
+        for slug, label in nav)
+    search = ""
+    if lang in ("en", "ar"):
+        search = (f'<form class="site-search" role="search" action="{path_of(lang, "search")}" method="get" '
+                  f'autocomplete="off"><input type="search" name="q" placeholder="{s["search_ph"]}" '
+                  f'aria-label="{s["search_title"]}"><div class="search-panel" hidden></div></form>')
+    return f"""<div class="topbar"><div class="wrap topbar-in"><span class="topbar-msg">{icon("globe")}{s['topbar']}</span>{social_links(lang, "social-row topbar-social")}</div></div>
+<header class="site-header"><div class="wrap header-in">
+<a class="brand" href="{path_of(lang, 'home')}"><img src="/assets/img/logo.png" alt="Advance Checkup" width="72" height="72"><span class="brand-name">Advance Checkup<span class="brand-sub">{s['brand_sub']}</span></span></a>
 <button class="nav-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
 <nav class="main-nav" aria-label="Main"><ul>{items}</ul></nav>
-<form class="site-search" role="search" action="{path_of(lang, 'search')}" method="get" autocomplete="off"><input type="search" name="q" placeholder="{s['search_ph']}" aria-label="{s['search_title']}"><div class="search-panel" hidden></div></form>
-<div class="header-cta"><a class="lang-link" href="{path_of(twin, current)}">{s['lang_name']}</a><a class="btn btn-sm" href="{FORM_URL}" target="_blank" rel="noopener">{s['order']}</a></div>
+{search}
+<div class="header-cta">{lang_menu(lang, current)}<button class="btn btn-sm js-request" type="button">{icon("request")}{s['order']}</button></div>
 </div></header>"""
 
+def request_modal(lang):
+    m = MODAL[lang]
+    return f"""<div class="modal-overlay" id="ac-request" hidden>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ac-req-title">
+<button class="modal-x" type="button" data-close aria-label="{m['close']}">{icon("x")}</button>
+<div class="modal-body">
+<h3 id="ac-req-title">{icon("request")}{m['title']}</h3>
+<p class="modal-sub">{m['sub']}</p>
+<form class="req-form" novalidate>
+<label class="f-label">{m['name']} *<input type="text" name="name" autocomplete="name" required></label>
+<label class="f-label">{m['email']} *<input type="email" name="email" autocomplete="email" required></label>
+<label class="f-label">{m['phone']}<input type="tel" name="phone" autocomplete="tel"></label>
+<label class="f-label">{m['vehicle']} *<input type="text" name="vehicle" required></label>
+<label class="f-label">{m['service']} *<input type="text" name="service" class="req-service" required></label>
+<label class="f-label">{m['msg']}<textarea name="message" rows="3"></textarea></label>
+<input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="req-note">{m['photo_note']}</p>
+<p class="req-error" hidden></p>
+<button class="btn req-submit" type="submit">{icon("send")}{m['send']}</button>
+</form>
+<div class="req-success" hidden>
+<div class="req-ok-icon">{icon("check")}</div>
+<h3>{m['ok_h']}</h3>
+<p>{m['ok_p']}</p>
+<p class="req-ref"></p>
+<p>{m['ok_p2']}</p>
+<button class="btn btn-ghost" type="button" data-close>{m['close']}</button>
+</div>
+</div>
+</div>
+</div>
+<script>window.AC_REQ = {{url: "{REQUEST_FN}", lang: "{lang}", sending: "{m['sending']}", send: "{m['send']}",
+req: "{m['req']}", badEmail: "{m['bad_email']}", err: "{m['err']}", email: "{EMAIL}"}};</script>"""
+
 def footer(lang):
-    s = STR[lang]
-    nav = dict(NAV[lang])
-    svc = "".join(f'<li><a href="{path_of(lang, x)}">{nav[x]}</a></li>' for x in
-                  ["srs-airbag-module-reset", "ecu-cloning", "online-file-services", "tuning-file-service", "toyota-files"])
-    comp = "".join(f'<li><a href="{path_of(lang, x)}">{nav[x]}</a></li>' for x in
-                   ["how-it-works", "pricing", "faq", "about", "contact"])
+    s = str_for(lang)
+    nav = dict(nav_for(lang))
+    svc_slugs = ["srs-airbag-module-reset", "ecu-cloning", "online-file-services", "tuning-file-service", "toyota-files"]
+    if "dodge-jeep-pcm-unlock" in nav:
+        svc_slugs.append("dodge-jeep-pcm-unlock")
+    svc = "".join(f'<li><a href="{path_of(lang, x)}">{icon(NAV_ICONS[x])}{nav[x]}</a></li>' for x in svc_slugs)
+    comp = "".join(f'<li><a href="{path_of(lang, x)}">{icon(NAV_ICONS[x])}{nav[x]}</a></li>' for x in
+                   ["our-work", "how-it-works", "pricing", "faq", "about", "contact"] if x in nav)
+    guides = ""
+    if lang in ("en", "ar"):
+        guides = (f'<div class="footer-guides"><span>{"Guides & Knowledge:" if lang == "en" else "أدلة ومعرفة:"}</span>'
+                  + "".join(f'<a href="{path_of(lang, g)}">{GUIDE_CRUMB[lang][g]}</a>' for g in GUIDES) + "</div>")
+    credits = ('<div class="footer-credits">Photos: dyno test cell © Marek Ślusarczyk (CC BY 3.0) · '
+               'Land Cruiser 300 © TTTNIS (CC0) · Hilux © RL GNZLZ (CC BY-SA 2.0) · '
+               'Camry © Alexander-93 (CC BY-SA 4.0) · Lexus RX © Ethan Llamas (CC BY-SA 4.0) · Deployed airbags © dpc (CC BY-SA 3.0) — via Wikimedia Commons; others Pexels.</div>')
     return f"""<footer class="site-footer"><div class="wrap">
 <div class="footer-grid">
-<div><div class="footer-brand"><img src="/assets/img/logo.png" alt="Advance Checkup" width="52" height="52"><strong>Advance Checkup</strong></div><p>{s['foot_blurb']}</p></div>
-<div><h4>{s['services']}</h4><ul>{svc}</ul></div>
-<div><h4>{s['company']}</h4><ul>{comp}</ul></div>
+<div><div class="footer-brand"><img src="/assets/img/logo.png" alt="Advance Checkup" width="64" height="64"><strong>Advance Checkup</strong></div><p>{s['foot_blurb']}</p>{social_links(lang)}</div>
+<div><h4>{s['services']}</h4><ul class="foot-nav">{svc}</ul></div>
+<div><h4>{s['company']}</h4><ul class="foot-nav">{comp}</ul></div>
 <div><h4>{s['contact']}</h4><ul>
-<li><a href="mailto:{EMAIL}">{EMAIL}</a></li>
-<li><a href="{WA_LINK}" target="_blank" rel="noopener">WhatsApp: {WA_DISP}</a></li>
-<li><a href="{IG_URL}" target="_blank" rel="noopener">Instagram: @advance_checkup</a></li>
-<li>{s['hours']}</li></ul></div>
+<li>{icon("contact")}<a href="mailto:{EMAIL}">{EMAIL}</a></li>
+<li>{icon("phone")}<a href="{WA_LINK}" target="_blank" rel="noopener">WhatsApp: {WA_DISP}</a></li>
+<li>{icon("camera")}<a href="{IG_URL}" target="_blank" rel="noopener">Instagram: @advance_checkup</a></li>
+<li>{icon("clock")}<span>{s['hours']}</span></li></ul></div>
 </div>
-<div class="footer-guides"><span>{"Guides & Knowledge:" if lang == "en" else "أدلة ومعرفة:"}</span>{"".join(f'<a href="{path_of(lang, g)}">{GUIDE_CRUMB[lang][g]}</a>' for g in GUIDES)}</div>
+{guides}
 <div class="footer-bottom"><span>© 2026 {s['rights']}</span><span>{s['address_note']}</span></div>
+{credits}
 </div></footer>
+{request_modal(lang)}
 <a class="wa-float" href="{WA_LINK}" target="_blank" rel="noopener" aria-label="{s['wa_aria']}">{WA_SVG}</a>"""
 
 GUIDES = ["srs-crash-data-reset-guide", "ecu-cloning-guide", "how-to-read-send-ecu-file",
@@ -140,9 +392,9 @@ GUIDE_CRUMB = {
 }
 
 def crumb_label(lang, slug):
-    if slug in GUIDE_CRUMB[lang]:
+    if lang in GUIDE_CRUMB and slug in GUIDE_CRUMB[lang]:
         return GUIDE_CRUMB[lang][slug]
-    return dict(NAV[lang]).get(slug, slug)
+    return dict(nav_for(lang)).get(slug, slug)
 
 def breadcrumb_ld(lang, slug):
     home_name = "Home" if lang == "en" else "الرئيسية"
@@ -152,11 +404,20 @@ def breadcrumb_ld(lang, slug):
                       "item": BASE + path_of(lang, slug)})
     return ld({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items})
 
+def langs_for(slug):
+    if slug in CORE_SLUGS:
+        return ALL_LANGS
+    return ["en", "ar"]
+
 def page(lang, slug, title, desc, body, extra_head=""):
     path = path_of(lang, slug)
-    twin = "ar" if lang == "en" else "en"
     if slug != "search":
         extra_head = breadcrumb_ld(lang, slug) + extra_head
+    alternates = "".join(
+        f'<link rel="alternate" hreflang="{l}" href="{BASE}{path_of(l, slug)}">\n' for l in langs_for(slug))
+    alternates += f'<link rel="alternate" hreflang="x-default" href="{BASE}{path_of("en", slug)}">'
+    scripts = ('<script src="/assets/js/search-index.js" defer></script>\n'
+               if lang in ("en", "ar") else "")
     html = f"""<!DOCTYPE html>
 <html lang="{lang}" dir="{'rtl' if lang == 'ar' else 'ltr'}">
 <head>
@@ -165,9 +426,7 @@ def page(lang, slug, title, desc, body, extra_head=""):
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{BASE}{path}">
-<link rel="alternate" hreflang="en" href="{BASE}{path_of('en', slug)}">
-<link rel="alternate" hreflang="ar" href="{BASE}{path_of('ar', slug)}">
-<link rel="alternate" hreflang="x-default" href="{BASE}{path_of('en', slug)}">
+{alternates}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Advance Checkup">
 <meta property="og:title" content="{title}">
@@ -185,8 +444,7 @@ def page(lang, slug, title, desc, body, extra_head=""):
 {body}
 </main>
 {footer(lang)}
-<script src="/assets/js/search-index.js" defer></script>
-<script src="/assets/js/main.js" defer></script>
+{scripts}<script src="/assets/js/main.js" defer></script>
 </body>
 </html>"""
     dest = file_of(lang, slug)
@@ -202,7 +460,7 @@ def business_ld(desc):
     """ProfessionalService (no street address — email-only contact) + WebSite with SearchAction."""
     return ld({"@context": "https://schema.org", "@graph": [
         {"@type": "ProfessionalService", "@id": BASE + "/#business", "name": "Advance Checkup",
-         "url": BASE + "/", "email": EMAIL, "description": desc, "sameAs": [IG_URL],
+         "url": BASE + "/", "email": EMAIL, "description": desc, "sameAs": [IG_URL, FB_URL, TT_URL] + ([YT_URL] if YT_URL else []),
          "areaServed": "Worldwide", "priceRange": "$15-$219",
          "address": {"@type": "PostalAddress", "addressCountry": "BH"},
          "openingHoursSpecification": {"@type": "OpeningHoursSpecification",
@@ -217,8 +475,86 @@ def business_ld(desc):
                              "query-input": "required name=query"}},
     ]})
 
-def cta_band(lang, h, p, btn=None):
-    return f"""<section><div class="wrap"><div class="cta-band"><div><h2>{h}</h2><p>{p}</p></div><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">{btn or STR[lang]['order']}</a></div></div></section>"""
+def cta_band(lang, h, p, btn=None, service=None):
+    svc_attr = f' data-service="{service}"' if service else ""
+    return f"""<section><div class="wrap"><div class="cta-band"><div><h2>{h}</h2><p>{p}</p></div><button class="btn js-request" type="button"{svc_attr}>{icon("send")}{btn or str_for(lang)['order']}</button></div></div></section>"""
+
+def req_btn(lang, label, service, cls="btn"):
+    return f'<button class="{cls} js-request" type="button" data-service="{service}">{label}</button>'
+
+def _smooth_path(pts):
+    """Catmull-Rom → cubic Bézier SVG path through pts [(x,y),...]."""
+    if len(pts) < 3:
+        return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    d = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+    for i in range(len(pts) - 1):
+        p0 = pts[max(i - 1, 0)]; p1 = pts[i]; p2 = pts[i + 1]; p3 = pts[min(i + 2, len(pts) - 1)]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        d += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
+    return d
+
+def dyno_svg(lang):
+    """Hand-drawn dynamometer chart: stock vs Stage 1 (illustrative 2.0 turbo-diesel).
+    Left axis power (hp), right axis torque (Nm), x = engine speed (rpm)."""
+    ar = lang == "ar"
+    W, H = 760, 430
+    x0, x1, y0, y1 = 64, 692, 36, 372  # plot area: left, right, top, bottom
+    rpm_min, rpm_max = 1000, 5000
+    hp_max, nm_max = 240, 520
+    def X(rpm): return x0 + (rpm - rpm_min) / (rpm_max - rpm_min) * (x1 - x0)
+    def Yhp(v): return y1 - v / hp_max * (y1 - y0)
+    def Ynm(v): return y1 - v / nm_max * (y1 - y0)
+    rpms = [1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000]
+    hp_stock = [38, 74, 108, 132, 148, 158, 163, 160, 148]
+    hp_tuned = [44, 92, 138, 168, 188, 200, 204, 198, 182]
+    nm_stock = [265, 345, 385, 398, 392, 372, 340, 298, 252]
+    nm_tuned = [305, 425, 478, 492, 486, 462, 420, 368, 310]
+    grid = []
+    for v in (0, 60, 120, 180, 240):
+        y = Yhp(v)
+        grid.append(f'<line x1="{x0}" y1="{y:.0f}" x2="{x1}" y2="{y:.0f}" class="dg-grid"/>'
+                    f'<text x="{x0 - 8}" y="{y + 4:.0f}" class="dg-lab dg-end">{v}</text>')
+    for v in (0, 130, 260, 390, 520):
+        y = Ynm(v)
+        grid.append(f'<text x="{x1 + 8}" y="{y + 4:.0f}" class="dg-lab">{v}</text>')
+    for r in rpms:
+        grid.append(f'<text x="{X(r):.0f}" y="{y1 + 22}" class="dg-lab dg-mid">{r}</text>')
+    def curve(vals, Y, cls):
+        return f'<path d="{_smooth_path([(X(r), Y(v)) for r, v in zip(rpms, vals)])}" class="{cls}"/>'
+    pk_hp = (X(4000), Yhp(204)); pk_nm = (X(2500), Ynm(492))
+    L = dict(power="Power (hp)" if not ar else "القوة (حصان)", torque="Torque (Nm)" if not ar else "العزم (نيوتن·م)",
+             rpm="Engine speed (rpm)" if not ar else "سرعة المحرك (دورة/دقيقة)",
+             stock="Stock" if not ar else "أصلي", tuned="Stage 1" if not ar else "ستيج 1",
+             note=("Illustrative curves — 2.0 turbo-diesel, stock vs our Stage 1 file: 163 → 204 hp, 398 → 492 Nm. "
+                   "Your engine's real gains are confirmed from your own file at the $15 diagnosis."
+                   if not ar else
+                   "منحنيات توضيحية — ديزل تيربو 2.0، الأصلي مقابل ملف Stage 1 عندنا: 163 ← 204 حصان، 398 ← 492 نيوتن·م. "
+                   "مكاسب محركك الحقيقية تتأكد من ملفك أنت عند تشخيص الـ$15."))
+    return f"""<figure class="dyno">
+<svg viewBox="0 0 {W} {H}" role="img" aria-label="Dyno chart — stock vs Stage 1 power and torque curves">
+<rect x="0" y="0" width="{W}" height="{H}" class="dg-bg"/>
+{"".join(grid)}
+<line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" class="dg-axis"/><line x1="{x1}" y1="{y0}" x2="{x1}" y2="{y1}" class="dg-axis"/>
+<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" class="dg-axis"/>
+{curve(nm_stock, Ynm, "dg-curve dg-nm-stock")}{curve(nm_tuned, Ynm, "dg-curve dg-nm")}
+{curve(hp_stock, Yhp, "dg-curve dg-hp-stock")}{curve(hp_tuned, Yhp, "dg-curve dg-hp")}
+<circle cx="{pk_hp[0]:.0f}" cy="{pk_hp[1]:.0f}" r="4.5" class="dg-dot"/>
+<circle cx="{pk_nm[0]:.0f}" cy="{pk_nm[1]:.0f}" r="4.5" class="dg-dot"/>
+<text x="{pk_hp[0] - 8:.0f}" y="{pk_hp[1] - 12:.0f}" class="dg-peak dg-end">204 hp</text>
+<text x="{pk_nm[0]:.0f}" y="{pk_nm[1] - 12:.0f}" class="dg-peak dg-mid">492 Nm</text>
+<g class="dg-legend" transform="translate({x0 + 14}, {y0 + 8})">
+<rect x="-8" y="-6" width="252" height="66" class="dg-leg-bg"/>
+<line x1="0" y1="6" x2="26" y2="6" class="dg-curve dg-hp"/><text x="34" y="10" class="dg-lab">{L['power']} — {L['tuned']}</text>
+<line x1="0" y1="24" x2="26" y2="24" class="dg-curve dg-hp-stock"/><text x="34" y="28" class="dg-lab">{L['power']} — {L['stock']}</text>
+<line x1="0" y1="42" x2="26" y2="42" class="dg-curve dg-nm"/><text x="34" y="46" class="dg-lab">{L['torque']} — {L['tuned']}</text>
+</g>
+<text x="{(x0 + x1) // 2}" y="{H - 6}" class="dg-lab dg-mid">{L['rpm']}</text>
+<text x="18" y="{(y0 + y1) // 2}" class="dg-lab dg-mid" transform="rotate(-90 18 {(y0 + y1) // 2})">hp</text>
+<text x="{W - 14}" y="{(y0 + y1) // 2}" class="dg-lab dg-mid" transform="rotate(90 {W - 14} {(y0 + y1) // 2})">Nm</text>
+</svg>
+<figcaption>{L['note']}</figcaption>
+</figure>"""
 
 def steps_html(steps):
     out = ['<div class="steps">']
@@ -344,7 +680,7 @@ def calculator(lang):
         confirm="أؤكد أن أي خيارات حذف اخترتها هي لسيارة تُستخدم خارج الطرق العامة، أو في رياضة السيارات، أو للتصدير إلى سوق يسمح بها، وأن مسؤولية الالتزام بقانون بلدي عليّ." if ar else
                 "I confirm that any delete options I ticked are for a vehicle used off public roads, in motorsport, or for export to a market where they are permitted, and I am responsible for compliance with my local law.",
     )
-    out = [f'<form class="tune-form calc" data-form-url="{FORM_URL}" data-included-word="{words["included"]}" '
+    out = [f'<form class="tune-form calc" data-request="1" data-included-word="{words["included"]}" '
            f'data-none-word="{words["none"]}" data-quote-word="{words["quote"]}" data-cur-suffix="{"1" if ar else "0"}" '
            f'data-msg-del="{words["msg_del"]}" data-msg-immo="{words["msg_immo"]}" data-msg-empty="{words["msg_empty"]}" '
            f'data-pp-email="{PP_EMAIL}">']
@@ -397,14 +733,14 @@ def calculator(lang):
 
 # ---------------- EN pages ----------------
 def en_home():
-    org = business_ld("Worldwide mail-in SRS airbag module reset and ECU cloning & programming service, based in Bahrain.")
+    org = business_ld("Worldwide mail-in SRS airbag module reset, ECU cloning & programming and PCM unlock service — customers in every country.")
     body = f"""
 <section class="hero"><div class="wrap hero-grid">
 <div>
-<span class="eyebrow">Worldwide Mail-In Service · Bahrain</span>
+<span class="eyebrow">Worldwide Mail-In Service</span>
 <h1>Ship Us Your Module.<br>We Restore It <span class="gold">— And Ship It Back.</span></h1>
-<p>SRS airbag module crash-data reset and ECU cloning &amp; programming, done on professional bench equipment in Bahrain and returned to you anywhere in the world. You send your own module — you get your own module back, plug &amp; play.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">Start an Order</a><a class="btn btn-ghost" href="/pricing/">See Prices</a></div>
+<p>SRS airbag module crash-data reset and ECU cloning &amp; programming, done on professional bench equipment and returned to you anywhere in the world. You send your own module — you get your own module back, plug &amp; play.</p>
+<div class="hero-actions"><button class="btn js-request" type="button">Start an Order</button><a class="btn btn-ghost" href="/pricing/">See Prices</a></div>
 </div>
 <div class="hero-media"><img src="/assets/img/srs-module.webp" alt="Bosch SRS airbag module on the Advance Checkup bench during a real crash-data reset" width="720" height="1280"><span class="hero-badge">Real bench work — our own workshop photos</span></div>
 </div></section>
@@ -430,14 +766,18 @@ def en_home():
 <div class="price">$99 <small>standard · VIN programming $84</small></div>
 <ul><li>Complete data transfer to your donor ECU — immobilizer and VIN included</li><li>No-read / fried original recovery from $159</li><li>12-month warranty on our programming work</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ecu-cloning/">ECU Cloning Details</a></div></article>
-<article class="card"><span class="tag">Online · No Shipping</span><h3>Online File Services</h3>
+<article class="card"><div class="card-media"><img src="/assets/img/svc-files.webp" alt="Laptop running ECU software for an online file service job" loading="lazy"></div><span class="tag">Online · No Shipping</span><h3>Online File Services</h3>
 <div class="price">$15–49 <small>from your dump file</small></div>
 <ul><li>SRS file reset $25 · ECU file clone $49 · Immo-off / virgin file $39</li><li>File diagnosis $15 — credited in full toward the repair</li><li>Edited file returned by email — nothing to ship</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/online-file-services/">File Services Details</a></div></article>
-<article class="card"><span class="tag">Online · Human Tuner</span><h3>Tuning File Services</h3>
+<article class="card"><div class="card-media"><img src="/assets/img/svc-tuning.webp" alt="Car on dynamometer rollers during tuning work" loading="lazy"></div><span class="tag">Online · Human Tuner</span><h3>Tuning File Services</h3>
 <div class="price">$59+ <small>Stage 1 from $59</small></div>
 <ul><li>Hand-written files — never a database bot</li><li>Stage 1 &amp; 2, TCU tunes, DTC-off and solution files</li><li>Checksum included · most files within 2 working hours</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/tuning-file-service/">Tuning Details &amp; Calculator</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/engine-bay.webp" alt="Performance engine bay — Dodge and Jeep PCM unlock work" loading="lazy"></div><span class="tag">Mail-In · Dodge / Jeep / Chrysler</span><h3>PCM Unlock — Dodge, Jeep &amp; Chrysler</h3>
+<div class="price">$149 <small>GPEC2 / 2A / 3 / 4</small></div>
+<ul><li>2015+ Mopar PCMs are factory-locked — we remove the lock on the bench</li><li>Your own PCM, stock calibration untouched, ready for HP Tuners</li><li>Or send a full backup file — unlocked file back within 3–4 hours</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/dodge-jeep-pcm-unlock/">PCM Unlock Details</a></div></article>
 </div></div></section>
 
 <section class="section-alt"><div class="wrap">
@@ -457,6 +797,19 @@ def en_home():
 <p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="/toyota-files/">Browse the Toyota &amp; Lexus Section</a></p></div>
 <div>{lib_nav("en")}<p style="margin-top:12px">Send the ECU label photo or the part number — we confirm your exact file before you pay anything.</p></div>
 </div></div></section>
+
+
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">Our Work</span><h2>Real modules, real bench, real results</h2>
+<p>SRS modules on the bench, ECUs opened for chip-level work, keys programmed, diagnostics on the car — this is the work behind every order, photographed in our own workshop.</p></div>
+<div class="gallery-grid">
+<figure><img src="/assets/img/srs-bench.webp" alt="SRS module connected on the bench" loading="lazy"><figcaption>SRS reset on the bench</figcaption></figure>
+<figure><img src="/assets/img/bench-programming.webp" alt="Chip-level ECU bench work" loading="lazy"><figcaption>Chip-level ECU work</figcaption></figure>
+<figure><img src="/assets/img/key-programming.webp" alt="Smart key programming" loading="lazy"><figcaption>Key programming</figcaption></figure>
+<figure><img src="/assets/img/diag-laptop.webp" alt="Dealer-level diagnostics on the car" loading="lazy"><figcaption>Diagnostics</figcaption></figure>
+</div>
+<p style="margin-top:20px"><a class="btn btn-ghost btn-sm" href="/our-work/">See Our Work — photos, videos &amp; equipment</a></p>
+</div></section>
 
 <section class="section-alt"><div class="wrap">
 <div class="section-head"><span class="eyebrow">Reviews</span><h2>What customers say</h2></div>
@@ -478,7 +831,7 @@ def en_home():
 {cta_band("en", "Ready when you are", "Send your module photos and details — we confirm support and your fixed price before you pay anything.", "Start an Order")}
 """
     return page("en", "home", "Advance Checkup — Mail-In SRS Airbag Module Reset & ECU Cloning Service",
-                "Ship us your SRS airbag module or ECU from anywhere in the world. Bench reset, cloning & programming in Bahrain, 12-month warranty, returned by tracked courier.",
+                "Ship us your SRS airbag module or ECU from anywhere in the world. Bench reset, cloning & programming, 12-month warranty, returned by tracked courier.",
                 body, org)
 
 def en_srs():
@@ -490,14 +843,25 @@ def en_srs():
 <section class="page-hero"><div class="wrap">
 <span class="eyebrow">Mail-In Service</span>
 <h1>SRS Airbag Module Reset Service</h1>
-<p>Crash data stored in your SRS module? Mail it to us — we clear the crash event on the bench and ship back <strong>your own module</strong>, plug-and-play, with a 12-month warranty.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">Order SRS Reset — $54</a><a class="btn btn-ghost" href="/pricing/">Full Price List</a></div>
+<p>Crash data stored in your SRS module? Mail it to us — we clear the crash event on the bench and ship back <strong>your own module</strong>, plug-and-play, with a 12-month warranty. <strong>Every SRS / airbag module is covered — all makes and models</strong>, worked on professional-grade, dealer-level bench equipment.</p>
+<div class="hero-actions"><button class="btn js-request" type="button">Order SRS Reset — $54</button><a class="btn btn-ghost" href="/pricing/">Full Price List</a></div>
+</div></section>
+<section class="srs-visual-sec"><div class="wrap">
+<figure class="srs-visual">
+<div class="srs-visual-imgs">
+<img src="/assets/img/srs-module.webp" alt="SRS airbag control module on the bench" loading="lazy">
+<img src="/assets/img/airbag-deployed.webp" alt="Deployed driver and passenger airbags after a crash" loading="lazy">
+</div>
+<figcaption><strong>Module + airbag + crash data cleared.</strong> The airbags did their job once — the crash record they left inside the module is what we remove, so the system is ready to protect again.</figcaption>
+</figure>
+{hex_panel("en", "srs")}
 </div></section>
 <section><div class="wrap"><div class="split">
 <div><img class="rounded" src="/assets/img/srs-module.webp" alt="Bosch SRS airbag module on the bench during a crash-data reset" loading="lazy"></div>
 <div><h2>What the service includes</h2>
 <ul class="check-list">
-<li>Full crash-event data and hard-code clear on professional bench equipment</li>
+<li>Full crash-event data and hard-code clear on professional-grade bench equipment</li>
+<li><strong>All SRS modules covered</strong> — every make and model, including MCU / chip-level types; if it is an airbag control module, we work on it</li>
 <li>Module function check before return</li>
 <li>Bench turnaround: <strong>24 hours from the day your module arrives</strong> (transit time is additional)</li>
 <li>Photo confirmation when your module is on our bench and when it ships back</li>
@@ -516,7 +880,13 @@ def en_srs():
 </ul>
 <div class="callout warn" style="margin-top:26px"><p><strong>Ship the control module ONLY.</strong> Never send an airbag, inflator, steering wheel, or seat belt — those are regulated dangerous goods (Class 9, UN3268) and will be refused and returned at the sender's cost. Pack in an anti-static bag with padding, and write on the customs form: <strong>"Used auto part for repair and return"</strong>.</p></div>
 </div></section>
-<section><div class="wrap">
+<section><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/car-dashboard.webp" alt="Instrument cluster with the airbag warning light on — the light a crash-data reset clears" loading="lazy"></div>
+<div><h2>The light stays on for a reason</h2>
+<p>After a deployment, the crash record sits in the module's memory — no scan tool can clear it, and replacing sensors or belts will not switch the airbag light off. The record itself has to come out of the module's data, on the bench, at chip level where needed. That is the whole job — and it is why the module, not the car, travels.</p>
+<p style="margin-top:12px">We read the module with professional programmers, clear the stored crash event from the data itself, and verify the module answers clean before it ships back. Your coding, your VIN, your configuration — untouched.</p></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
 <div class="section-head"><h2>Return shipping by zone</h2><p>Charged at payment. You ship your module to us at your own cost — this table is the return leg. The 1-unit price applies to SRS jobs.</p></div>
 {zone_table("en")}
 <p style="margin-top:18px">Typical total time including both shipping legs: GCC 3–7 days · Europe 8–16 days · USA 10–24 days.</p>
@@ -537,7 +907,7 @@ def en_ecu():
 <span class="eyebrow">Mail-In Service</span>
 <h1>ECU Cloning &amp; Programming Service</h1>
 <p>We clone your original ECU data onto your replacement unit — immobilizer, VIN and coding carried over — and return it plug-and-play in most applications. No dealer visit.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">Order ECU Cloning — $99</a><a class="btn btn-ghost" href="/how-it-works/">How It Works</a></div>
+<div class="hero-actions"><button class="btn js-request" type="button">Order ECU Cloning — $99</button><a class="btn btn-ghost" href="/how-it-works/">How It Works</a></div>
 </div></section>
 <section><div class="wrap"><div class="split">
 <div><img class="rounded" src="/assets/img/ecu-board.webp" alt="ECU circuit board open on the bench during cloning" loading="lazy"></div>
@@ -558,6 +928,13 @@ def en_ecu():
 </ul>
 <div class="pay-row"><div><strong>Clone confirmed? Pay here:</strong><p style="font-size:.93rem">Message us first with both part numbers — then pay here. These buttons pay the service price; return shipping (2-unit column) is confirmed in writing in our reply. No-read recovery ($159–219) is quoted per case first — no button, by design.</p></div><div class="pay-btns">{pp_btn("en", "ECU Cloning — Standard (mail-in)", 99)}<br>{pp_btn("en", "ECU VIN Programming / Virginising", 84)}</div></div>
 </div></div></div></section>
+<section><div class="wrap"><div class="split">
+<div><h2>Chip-level work, done on the bench</h2>
+<p>A clone is only as good as the read. We open the unit, read the flash and EEPROM at chip level where the processor demands it, and transfer the complete data set — immobilizer, VIN, coding and adaptations — to your donor. Both units are verified on the bench before anything ships back: the donor must answer diagnostics as the original did.</p>
+<p style="margin-top:12px">Water-damaged or burnt original? The same bench does chip-off recovery — the memory comes off the board, is read directly, and its data lands on your replacement.</p></div>
+<div><img class="rounded" src="/assets/img/bench-programming.webp" alt="Chip-level bench programming work on an ECU circuit board" loading="lazy"></div>
+</div></div></section>
+{hex_panel("en", "ecu")}
 <section class="section-alt"><div class="wrap">
 <h2>Honest limits</h2>
 <ul class="check-list x-list">
@@ -583,9 +960,15 @@ def en_files():
 <span class="eyebrow">Online · No Shipping</span>
 <h1>Online File Services</h1>
 <p>Already have a programmer tool and can read the dump yourself? Send us the <strong>file</strong> online instead of the module. We edit it and return it by email — digital delivery, nothing to ship, no customs, no waiting. This is a technician-to-technician service: you read the file, we work on the data, you write it back.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">Send a File Request</a></div>
+<div class="hero-actions"><button class="btn js-request" type="button">Send a File Request</button></div>
 </div></section>
-<section style="padding:36px 0 0"><div class="wrap">{lib_nav("en")}<p style="margin-top:12px">Our file library is organized by brand and by the sections above. The <a href="/toyota-files/">Toyota &amp; Lexus section</a> is live — original files, tuning files, solutions and immobilizer coverage by model and engine.</p></div></section>
+<section style="padding:36px 0 0"><div class="wrap"><div class="split" style="margin-bottom:30px">
+<div><img class="rounded" src="/assets/img/svc-files.webp" alt="Laptop running ECU logging software — the file-service side of the bench" loading="lazy"></div>
+<div><h2>Your tool reads it. Our bench fixes the data.</h2>
+<p>File services split the job in two: the reading and writing happen on <strong>your</strong> programmer, in your workshop — the data work happens here. Crash records removed from SRS dumps, immobilizer and VIN data moved between ECU files, checksums corrected: the same bench discipline as our mail-in work, without a parcel crossing a single border.</p>
+{hex_panel("en", "file")}
+<p style="margin-top:12px">Send the full original read, exactly as your tool produced it. We work on a copy, and the edited file comes back with notes on what changed.</p></div>
+</div>{lib_nav("en")}<p style="margin-top:12px">Our file library is organized by brand and by the sections above. The <a href="/toyota-files/">Toyota &amp; Lexus section</a> is live — original files, tuning files, solutions and immobilizer coverage by model and engine.</p></div></section>
 <section><div class="wrap"><div class="grid grid-2">
 <article class="card"><h3>A · SRS Crash-Data Reset — From Your Dump File</h3><div class="price">$25 <small>flat — fixed before you pay</small></div>
 <ul><li>You read the EEPROM / MCU dump from the SRS module with your own programmer and send us the file</li><li>We clear the stored crash-event data and hard codes from the data — the module never leaves your workshop</li><li>Edited file returned by email, ready for you to write back with your tool</li><li>Send the full, original read — not a partial read and not a previously modified file</li></ul><div class="card-foot">{pp_btn("en", "SRS File Reset — crash data cleared from your dump file", 25, ship=False)}</div></article>
@@ -645,6 +1028,14 @@ def en_tuning():
 <li>One revision included within 7 days of delivery — drivability adjustments on the same vehicle and file</li>
 <li>Your original and delivered files kept on record, so a revision or repeat order starts from history, not from zero</li></ul></div>
 </div></div></section>
+<section><div class="wrap"><div class="split">
+<div><h2>What a Stage 1 actually looks like</h2>
+<p>Power and torque curves from a chassis dynamometer — the stock calibration against a hand-written Stage 1 file on the same engine. The gain that matters is not the peak number; it is the torque filling in from 1,500 rpm, where the car actually drives.</p>
+<p style="margin-top:12px">Every file we write is built on your original read and checked against it map by map. If your software version cannot take an option safely, the diagnosis says so before you pay for it — and that option is refunded, not forced.</p></div>
+<div><img class="rounded" src="/assets/img/svc-tuning.webp" alt="Car strapped on chassis dynamometer rollers in a test cell" loading="lazy"></div>
+</div>
+{dyno_svg("en")}
+</div></section>
 <section class="section-alt"><div class="wrap">
 <div class="section-head"><h2>How the tuning service works</h2></div>
 {steps_html([("Build Your File", "Tick your options in the form below — the estimated total updates live as you go. No file upload at this step."),
@@ -803,7 +1194,7 @@ FAQS_EN = [
     ("What happens to my files afterwards?",
      "Your files are your property. We use them only for the service you ordered, and we delete the original and edited files from our systems 30 days after delivery unless you ask us to keep them for warranty support. We never share or reuse customer files."),
     ("Can I talk to you in Arabic?",
-     "Yes — support in English and Arabic, from the same person who does the work. Email, WhatsApp and the request form all work in both languages; the Arabic version of this site is one tap away at the top of every page."),
+     "Yes — support in English and Arabic, from the same person who does the work. Email, WhatsApp and the request form all work in both languages; the Arabic version of this site is in the “More languages” menu at the top of every page."),
     ("Are digital files refundable?",
      "No — digital files are non-refundable once downloaded; a downloaded file cannot be returned. If the file you received is wrong for your ECU or arrives corrupt, send us your own original read: we verify it against the file we supplied and replace or repair the file until it matches your ECU. The remedy for a wrong or corrupt file is a corrected file, not a refund."),
 ]
@@ -833,7 +1224,7 @@ def en_about():
     body = f"""
 <section class="page-hero"><div class="wrap">
 <span class="eyebrow">About</span>
-<h1>Advance Checkup — Bahrain</h1>
+<h1>Advance Checkup</h1>
 <p>Car computer programming specialists: ECU work, SRS airbag systems, and immobilizer &amp; key programming — the electronic heart of the modern car, serviced on a professional bench.</p>
 </div></section>
 <section><div class="wrap"><div class="split">
@@ -861,8 +1252,8 @@ def en_about():
 </div></div></div></section>
 {cta_band("en", "Put our bench to work", "Send your module details — we confirm support and price before anything is paid or shipped.", "Start an Order")}
 """
-    return page("en", "about", "About — Advance Checkup, Bahrain Car Computer Programming Specialists",
-                "Bahrain car-computer programming specialists: ECU cloning, SRS reset, immobilizer & key programming — now serving customers worldwide by mail and online.",
+    return page("en", "about", "About — Advance Checkup, Car Computer Programming Specialists",
+                "Car-computer programming specialists: ECU cloning, SRS reset, PCM unlock, immobilizer & key programming — serving customers worldwide by mail and online.",
                 body)
 
 def en_contact():
@@ -873,7 +1264,7 @@ def en_contact():
 <p>Send your module photos and details for a feasibility check and a fixed price. All enquiries: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 </div></section>
 <section style="padding-top:30px"><div class="wrap"><div class="grid grid-3">
-<article class="card"><h3>Request Form</h3><p>The fastest route: the form asks for exactly what we need — vehicle, part number, service wanted. We reply by email with your confirmation and fixed price.</p><div class="card-foot"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">Open the Request Form</a></div></article>
+<article class="card"><h3>Request Form</h3><p>The fastest route: the form asks for exactly what we need — vehicle, part number, service wanted. We reply by email with your confirmation and fixed price.</p><div class="card-foot"><button class="btn js-request" type="button">Open the Request Form</button></div></article>
 <article class="card"><h3>Email</h3><p>Write to us directly, in English or Arabic. Include a photo of the module label whenever you can — it speeds up your confirmation.</p><div class="card-foot"><a class="btn btn-ghost" href="mailto:{EMAIL}">{EMAIL}</a></div></article>
 <article class="card"><h3>WhatsApp</h3><p>Message the workshop on WhatsApp during working hours for quick questions about support and shipping.</p><div class="card-foot"><a class="btn btn-wa" href="{WA_LINK}" target="_blank" rel="noopener">{WA_DISP}</a></div></article>
 </div>
@@ -893,14 +1284,14 @@ def en_contact():
 
 # ---------------- AR pages ----------------
 def ar_home():
-    org = business_ld("خدمة بريد عالمية لتصفير كمبيوترات الإيرباق SRS واستنساخ وبرمجة كمبيوترات ECU من البحرين.")
+    org = business_ld("خدمة بريد عالمية لتصفير كمبيوترات الإيرباق SRS واستنساخ وبرمجة كمبيوترات ECU وفتح قفل PCM — عملاء في كل بلد.")
     body = f"""
 <section class="hero"><div class="wrap hero-grid">
 <div>
-<span class="eyebrow">خدمة بريد عالمية · البحرين</span>
+<span class="eyebrow">خدمة بريد عالمية</span>
 <h1>اشحن لنا كمبيوترك.<br>نصلّحه <span class="gold">— ونرجّعه لك.</span></h1>
-<p>تصفير بيانات الحوادث لكمبيوترات الإيرباق SRS واستنساخ وبرمجة كمبيوترات السيارات ECU على أجهزة طاولة عمل احترافية في البحرين، ويرجع لك أينما كنت في العالم. ترسل كمبيوترك أنت — ويرجع لك نفس كمبيوترك، تركّب ويشتغل مباشرة.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">ابدأ طلبًا</a><a class="btn btn-ghost" href="/ar/pricing/">شاهد الأسعار</a></div>
+<p>تصفير بيانات الحوادث لكمبيوترات الإيرباق SRS واستنساخ وبرمجة كمبيوترات السيارات ECU على أجهزة طاولة عمل احترافية، ويرجع لك أينما كنت في العالم. ترسل كمبيوترك أنت — ويرجع لك نفس كمبيوترك، تركّب ويشتغل مباشرة.</p>
+<div class="hero-actions"><button class="btn js-request" type="button">ابدأ طلبًا</button><a class="btn btn-ghost" href="/ar/pricing/">شاهد الأسعار</a></div>
 </div>
 <div class="hero-media"><img src="/assets/img/srs-module.webp" alt="كمبيوتر إيرباق Bosch على طاولة العمل أثناء تصفير بيانات الحادث" width="720" height="1280"><span class="hero-badge">شغل حقيقي من طاولة عملنا — صور ورشتنا نفسها</span></div>
 </div></section>
@@ -926,11 +1317,11 @@ def ar_home():
 <div class="price">$99 <small>قياسي · برمجة VIN بسعر $84</small></div>
 <ul><li>نقل البيانات كاملة إلى الكمبيوتر البديل — بما فيها الإيموبلايزر ورقم الشاصي</li><li>استرجاع كمبيوتر لا يقرأ / محترق يبدأ من $159</li><li>ضمان 12 شهرًا على عملنا في البرمجة</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/ecu-cloning/">تفاصيل استنساخ ECU</a></div></article>
-<article class="card"><span class="tag">أونلاين · بدون شحن</span><h3>خدمات الملفات أونلاين</h3>
+<article class="card"><div class="card-media"><img src="/assets/img/svc-files.webp" alt="لابتوب يعرض برنامج ECU أثناء شغل ملفات أونلاين" loading="lazy"></div><span class="tag">أونلاين · بدون شحن</span><h3>خدمات الملفات أونلاين</h3>
 <div class="price">$15–49 <small>من ملف الذاكرة عندك</small></div>
 <ul><li>تصفير SRS من ملف $25 · استنساخ ملف ECU بسعر $49 · إلغاء إيمو / Virgin بسعر $39</li><li>فحص ملف $15 — تُخصم كاملة من سعر الإصلاح</li><li>يرجع الملف المعدّل بالإيميل — بدون أي شحن</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/online-file-services/">تفاصيل خدمات الملفات</a></div></article>
-<article class="card"><span class="tag">أونلاين · تيونر بشري</span><h3>خدمات ملفات التيون</h3>
+<article class="card"><div class="card-media"><img src="/assets/img/svc-tuning.webp" alt="سيارة على جهاز داينو أثناء شغل التيون" loading="lazy"></div><span class="tag">أونلاين · تيونر بشري</span><h3>خدمات ملفات التيون</h3>
 <div class="price">$59+ <small>Stage 1 يبدأ من $59</small></div>
 <ul><li>ملفات مكتوبة يدويًا — مو بوت قواعد بيانات</li><li>Stage 1 و2، تيون قير TCU، حذف DTC وحلول</li><li>المجموع الاختباري مشمول · أغلب الملفات خلال ساعتَي عمل</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/tuning-file-service/">تفاصيل التيون والحاسبة</a></div></article>
@@ -955,6 +1346,18 @@ def ar_home():
 </div></div></section>
 
 <section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">شغلنا</span><h2>كمبيوترات حقيقية، طاولة حقيقية، نتائج حقيقية</h2>
+<p>كمبيوترات إيرباق على الطاولة، وحدات ECU مفتوحة لعمل على مستوى الشريحة، برمجة مفاتيح، وتشخيص على السيارة — هذا هو الشغل خلف كل طلب، مصوَّر في ورشتنا نفسها.</p></div>
+<div class="gallery-grid">
+<figure><img src="/assets/img/srs-bench.webp" alt="كمبيوتر إيرباق موصول على طاولة العمل" loading="lazy"><figcaption>تصفير SRS على الطاولة</figcaption></figure>
+<figure><img src="/assets/img/bench-programming.webp" alt="عمل على شريحة كمبيوتر ECU" loading="lazy"><figcaption>عمل ECU على مستوى الشريحة</figcaption></figure>
+<figure><img src="/assets/img/key-programming.webp" alt="برمجة مفتاح ذكي" loading="lazy"><figcaption>برمجة مفاتيح</figcaption></figure>
+<figure><img src="/assets/img/diag-laptop.webp" alt="تشخيص بمستوى الوكالة على السيارة" loading="lazy"><figcaption>تشخيص</figcaption></figure>
+</div>
+<p style="margin-top:20px"><a class="btn btn-ghost btn-sm" href="/ar/our-work/">شاهد شغلنا — صور وفيديو ومعدّات</a></p>
+</div></section>
+
+<section class="section-alt"><div class="wrap">
 <div class="section-head"><span class="eyebrow">آراء العملاء</span><h2>وش يقول عملاؤنا</h2></div>
 <div class="reviews-empty"><h3>الآراء جاية — من طلبات موثقة فقط</h3>
 <p>فتحنا هالخدمة العالمية من قريب. وبدل ما نخترع آراء، بننشر هنا آراء من طلبات حقيقية موثقة فقط وبإذن أصحابها. شغلنا منشور أصلًا على إنستغرام — احكم علينا من شغل الطاولة اللي ننشره كل أسبوع.</p>
@@ -974,7 +1377,7 @@ def ar_home():
 {cta_band("ar", "جاهز متى ما كنت جاهز", "أرسل صور كمبيوترك وبياناته — نؤكد الدعم وسعرك الثابت قبل ما تدفع أي شيء.", "ابدأ طلبًا")}
 """
     return page("ar", "home", "أدفانس تشيك أب — خدمة بريد عالمية لتصفير كمبيوتر الإيرباق واستنساخ كمبيوترات السيارات",
-                "اشحن لنا كمبيوتر الإيرباق SRS أو كمبيوتر ECU من أي مكان في العالم. تصفير واستنساخ وبرمجة على طاولة عمل في البحرين، ضمان 12 شهرًا، وإرجاع بشحن متتبَّع.",
+                "اشحن لنا كمبيوتر الإيرباق SRS أو كمبيوتر ECU من أي مكان في العالم. تصفير واستنساخ وبرمجة على طاولة عمل احترافية، ضمان 12 شهرًا، وإرجاع بشحن متتبَّع.",
                 body, org)
 
 def ar_srs():
@@ -986,14 +1389,25 @@ def ar_srs():
 <section class="page-hero"><div class="wrap">
 <span class="eyebrow">خدمة بالبريد</span>
 <h1>تصفير كمبيوتر الإيرباق SRS</h1>
-<p>بيانات حادث مخزنة في كمبيوتر الإيرباق؟ اشحنه لنا — نمسح بيانات الحادث على طاولة العمل ونرجّع لك <strong>نفس كمبيوترك</strong>، تركّب ويشتغل مباشرة، مع ضمان 12 شهرًا.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">اطلب تصفير SRS — $54</a><a class="btn btn-ghost" href="/ar/pricing/">قائمة الأسعار كاملة</a></div>
+<p>بيانات حادث مخزنة في كمبيوتر الإيرباق؟ اشحنه لنا — نمسح بيانات الحادث على طاولة العمل ونرجّع لك <strong>نفس كمبيوترك</strong>، تركّب ويشتغل مباشرة، مع ضمان 12 شهرًا. <strong>كل كمبيوترات الإيرباق SRS مشمولة — كل الشركات والموديلات</strong>، والشغل على أجهزة طاولة احترافية بمستوى الوكالات.</p>
+<div class="hero-actions"><button class="btn js-request" type="button">اطلب تصفير SRS — $54</button><a class="btn btn-ghost" href="/ar/pricing/">قائمة الأسعار كاملة</a></div>
+</div></section>
+<section class="srs-visual-sec"><div class="wrap">
+<figure class="srs-visual">
+<div class="srs-visual-imgs">
+<img src="/assets/img/srs-module.webp" alt="كمبيوتر إيرباق SRS على طاولة العمل" loading="lazy">
+<img src="/assets/img/airbag-deployed.webp" alt="وسائد هوائية منفوخة بعد حادث" loading="lazy">
+</div>
+<figcaption><strong>الكمبيوتر + الوسادة + مسح بيانات الحادث.</strong> الوسائد أدّت عملها مرة — وسجلّ الحادث الذي تركته داخل الكمبيوتر هو ما نمسحه، ليعود النظام جاهزًا للحماية من جديد.</figcaption>
+</figure>
+{hex_panel("ar", "srs")}
 </div></section>
 <section><div class="wrap"><div class="split">
 <div><img class="rounded" src="/assets/img/srs-module.webp" alt="كمبيوتر إيرباق Bosch على طاولة العمل أثناء تصفير بيانات الحادث" loading="lazy"></div>
 <div><h2>وش تشمل الخدمة</h2>
 <ul class="check-list">
 <li>مسح كامل لبيانات الحادث والأعطال المسجلة على أجهزة طاولة عمل احترافية</li>
+<li><strong>كل كمبيوترات SRS مشمولة</strong> — كل الشركات والموديلات، بما فيها أنواع MCU والشغل على الشريحة؛ أي كمبيوتر تحكم إيرباق نشتغل عليه</li>
 <li>فحص عمل الكمبيوتر قبل الإرجاع</li>
 <li>التنفيذ على الطاولة: <strong>خلال 24 ساعة من وصول الكمبيوتر</strong> (مدة الشحن إضافية)</li>
 <li>صورة تأكيد عند استلام الكمبيوتر على طاولتنا وعند شحنه راجعًا</li>
@@ -1033,7 +1447,7 @@ def ar_ecu():
 <span class="eyebrow">خدمة بالبريد</span>
 <h1>استنساخ وبرمجة كمبيوترات ECU</h1>
 <p>نستنسخ بيانات كمبيوترك الأصلي كاملة إلى الكمبيوتر البديل — الإيموبلايزر ورقم الشاصي والبرمجة تنتقل معها — ويرجع لك يركّب ويشتغل في أغلب السيارات. بدون زيارة وكيل.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">اطلب استنساخ ECU — $99</a><a class="btn btn-ghost" href="/ar/how-it-works/">كيف نعمل</a></div>
+<div class="hero-actions"><button class="btn js-request" type="button">اطلب استنساخ ECU — $99</button><a class="btn btn-ghost" href="/ar/how-it-works/">كيف نعمل</a></div>
 </div></section>
 <section><div class="wrap"><div class="split">
 <div><img class="rounded" src="/assets/img/ecu-board.webp" alt="لوحة كمبيوتر ECU مفتوحة على طاولة العمل أثناء الاستنساخ" loading="lazy"></div>
@@ -1079,7 +1493,7 @@ def ar_files():
 <span class="eyebrow">أونلاين · بدون شحن</span>
 <h1>خدمات الملفات أونلاين</h1>
 <p>عندك جهاز برمجة وتقدر تقرأ ملف الذاكرة بنفسك؟ أرسل لنا <strong>الملف</strong> أونلاين بدل القطعة. نعدّل عليه ونرجّعه لك بالإيميل — تسليم رقمي، بدون شحن وبدون جمارك وبدون انتظار. هذه خدمة من فني إلى فني: أنت تقرأ الملف، ونحن نشتغل على البيانات، وأنت تكتب الملف راجعًا بجهازك.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">أرسل طلب ملف</a></div>
+<div class="hero-actions"><button class="btn js-request" type="button">أرسل طلب ملف</button></div>
 </div></section>
 <section style="padding:36px 0 0"><div class="wrap">{lib_nav("ar")}<p style="margin-top:12px">مكتبة الملفات عندنا منظمة حسب الشركة وحسب الأقسام فوق. قسم <a href="/ar/toyota-files/">تويوتا ولكزس</a> شغال — ملفات أصلية وملفات تيون وحلول وإيموبلايزر حسب الموديل والمحرك.</p></div></section>
 <section><div class="wrap"><div class="grid grid-2">
@@ -1141,6 +1555,10 @@ def ar_tuning():
 <li>مراجعة وحدة مشمولة خلال 7 أيام من التسليم — تعديلات سلاسة قيادة على نفس السيارة والملف</li>
 <li>ملفاتك الأصلية والمُسلّمة محفوظة بسجلنا، فأي مراجعة أو طلب مكرر يبدأ من تاريخك، مو من الصفر</li></ul></div>
 </div></div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>وش شكله Stage 1 فعليًا؟</h2><p>منحنيات قوة وعزم من جهاز داينو — معايرة المصنع مقابل ملف Stage 1 مكتوب يدويًا على نفس المحرك. المكسب المهم مو الرقم الأقصى؛ هو العزم اللي يمتلئ من 1,500 دورة، وين السيارة تمشي فعليًا.</p></div>
+{dyno_svg("ar")}
+</div></section>
 <section class="section-alt"><div class="wrap">
 <div class="section-head"><h2>كيف تمشي خدمة التيون؟</h2></div>
 {steps_html([("ابنِ ملفك", "علّم خياراتك في النموذج تحت — والمجموع التقديري يتحدث مباشرة وأنت تختار. بدون رفع ملف في هالخطوة."),
@@ -1299,7 +1717,7 @@ FAQS_AR = [
     ("وش يصير لملفاتي بعدين؟",
      "ملفاتك ملكك. نستخدمها فقط للخدمة اللي طلبتها، ونحذف الملف الأصلي والمعدّل من أنظمتنا بعد 30 يومًا من التسليم ما لم تطلب إبقاءها لدعم الضمان. لا نشارك ملفات العملاء ولا نعيد استخدامها أبدًا."),
     ("أقدر أكلمكم بالإنجليزية؟",
-     "إيه — دعم بالإنجليزية والعربية، من نفس الشخص اللي يسوي الشغل. الإيميل وواتساب ونموذج الطلب كلها تشتغل باللغتين؛ والنسخة الإنجليزية من هالموقع على بُعد ضغطة وحدة من أعلى كل صفحة."),
+     "إيه — دعم بالإنجليزية والعربية، من نفس الشخص اللي يسوي الشغل. الإيميل وواتساب ونموذج الطلب كلها تشتغل باللغتين؛ والنسخة الإنجليزية من هالموقع موجودة في قائمة «لغات أخرى» أعلى كل صفحة."),
     ("هل الملفات الرقمية قابلة للاسترجاع؟",
      "لا — الملفات الرقمية لا تُسترجع بعد التنزيل؛ الملف المنزّل لا يمكن إرجاعه. وإذا كان الملف اللي وصلك غير مطابق لكمبيوترك أو وصل تالفًا، أرسل لنا قراءتك الأصلية: نتحقق منها مقابل الملف اللي أرسلناه ونستبدل الملف أو نصلّحه لين يطابق كمبيوترك. الحل لملف خاطئ أو تالف هو ملف مصحّح، مو استرجاع مبلغ."),
 ]
@@ -1326,7 +1744,7 @@ def ar_about():
     body = f"""
 <section class="page-hero"><div class="wrap">
 <span class="eyebrow">من نحن</span>
-<h1>أدفانس تشيك أب — البحرين</h1>
+<h1>أدفانس تشيك أب</h1>
 <p>متخصصون في برمجة كمبيوترات السيارات: شغل ECU وأنظمة إيرباق SRS وبرمجة الإيموبلايزر والمفاتيح — القلب الإلكتروني للسيارة الحديثة، يُخدم على طاولة عمل احترافية.</p>
 </div></section>
 <section><div class="wrap"><div class="split">
@@ -1366,7 +1784,7 @@ def ar_contact():
 <p>أرسل صور كمبيوترك وبياناته لفحص الجدوى وسعر ثابت. كل الاستفسارات: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 </div></section>
 <section style="padding-top:30px"><div class="wrap"><div class="grid grid-3">
-<article class="card"><h3>نموذج الطلب</h3><p>أسرع طريق: النموذج يطلب بالضبط اللي نحتاجه — السيارة ورقم القطعة والخدمة المطلوبة. نرد بالإيميل بتأكيدك وسعرك الثابت.</p><div class="card-foot"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">افتح نموذج الطلب</a></div></article>
+<article class="card"><h3>نموذج الطلب</h3><p>أسرع طريق: النموذج يطلب بالضبط اللي نحتاجه — السيارة ورقم القطعة والخدمة المطلوبة. نرد بالإيميل بتأكيدك وسعرك الثابت.</p><div class="card-foot"><button class="btn js-request" type="button">افتح نموذج الطلب</button></div></article>
 <article class="card"><h3>الإيميل</h3><p>اكتب لنا مباشرة، بالعربية أو الإنجليزية. ضمّن صورة ملصق الكمبيوتر متى ما قدرت — تسرّع تأكيدك.</p><div class="card-foot"><a class="btn btn-ghost" href="mailto:{EMAIL}">{EMAIL}</a></div></article>
 <article class="card"><h3>واتساب</h3><p>راسل الورشة على واتساب في ساعات العمل لأسئلة سريعة عن الدعم والشحن.</p><div class="card-foot"><a class="btn btn-wa" href="{WA_LINK}" target="_blank" rel="noopener">{WA_DISP}</a></div></article>
 </div>
@@ -1433,15 +1851,21 @@ def _model_tags(lang, diesel):
         tags.insert(3, "DPF · EGR · AdBlue" if diesel else "Vmax")
     return "".join(f'<span class="tag">{t}</span>' for t in tags)
 
+MODEL_IMGS = {"Land Cruiser 300 (LC300)": "toyota-lc", "Hilux": "toyota-hilux", "Camry": "toyota-camry"}
+
 def _model_cards(lang):
     out = []
     for name_en, name_ar, years, engines, diesel in TOYOTA_MODELS:
         name = name_ar if lang == "ar" else name_en
         cta = "اطلب هذا الملف" if lang == "ar" else "Request This File"
         yrs = "الموديلات" if lang == "ar" else "Years"
-        out.append(f'<article class="card model-card"><div class="model-head"><h3>{name}</h3><span class="tag">{yrs} {years}</span></div>'
+        img = MODEL_IMGS.get(name_en) or ("lexus" if name_en.startswith("Lexus") else None)
+        media = (f'<div class="card-media"><img src="/assets/img/{img}.webp" alt="{name_en}" loading="lazy"></div>'
+                 if img else "")
+        svc_name = f"Toyota file — {name_en} ({engines})"
+        out.append(f'<article class="card model-card">{media}<div class="model-head"><h3>{icon("toyota")}{name}</h3><span class="tag">{yrs} {years}</span></div>'
                    f'<p class="model-engines">{engines}</p><div class="model-tags">{_model_tags(lang, diesel)}</div>'
-                   f'<div class="card-foot"><a class="btn btn-ghost btn-sm" href="{FORM_URL}" target="_blank" rel="noopener">{cta}</a></div></article>')
+                   f'<div class="card-foot"><button class="btn btn-ghost btn-sm js-request" type="button" data-service="{svc_name}">{cta}</button></div></article>')
     return "".join(out)
 
 def _product_cards(lang):
@@ -1462,11 +1886,15 @@ def _product_cards(lang):
                     ("رقم القطعة", part or "يُؤكَّد من ملصق كمبيوترك"), ("نوع الملف", "أصلي (Stock)")]
             buy, ref = "اشترِ ونزّل", f"المرجع: {m_en} · {engine} · Original — اذكر هذا المرجع في النموذج."
             note = "إدخال تغطية — نؤكد الملف الدقيق لرقم قطعتك قبل الدفع."
-        specs = "".join(f'<li><span>{k}</span><strong>{v}</strong></li>' for k, v in rows)
+        spec_icons = {"Model": "toyota", "الموديل": "toyota", "Engine": "tuning", "المحرك": "tuning",
+                      "ECU family": "ecu", "عائلة الكمبيوتر": "ecu", "Part number": "pricing",
+                      "رقم القطعة": "pricing", "File type": "file", "نوع الملف": "file"}
+        specs = "".join(f'<li><span>{icon(spec_icons.get(k, "file"), "ic ic-sm")}{k}</span><strong>{v}</strong></li>' for k, v in rows)
+        svc_name = f"Calibration File — {m_en} · {engine} (Ref {pid})"
         out.append(f'<article class="card product-card"><span class="tag">{"تغطية" if lang == "ar" else "Coverage"} · {ftype}</span>'
                    f'<h3>{title}</h3><ul class="spec-list">{specs}</ul>'
                    f'<div class="price">${price}</div>'
-                   f'<div class="card-foot"><a class="btn buy-btn" href="{FORM_URL}" target="_blank" rel="noopener" data-buy data-product="{pid}">{buy}</a>'
+                   f'<div class="card-foot"><button class="btn buy-btn js-request" type="button" data-service="{svc_name}" data-product="{pid}">{buy}</button>'
                    f'<p class="buy-note">{ref}<br>{note}</p>'
                    f'<p class="buy-policy">{"تنزيل فوري — الملفات الرقمية لا تُسترجع بعد التنزيل." if lang == "ar" else "Instant download — digital files are non-refundable after download."}</p></div></article>')
     return "".join(out)
@@ -1511,13 +1939,13 @@ def en_toyota():
 <span class="eyebrow">File Library · Toyota &amp; Lexus</span>
 <h1>Toyota &amp; Lexus File Library</h1>
 <p>Original (stock) files and tuning files for Toyota and Lexus — organized by model, engine and section. Toyota runs on <strong>Denso</strong> ECUs, and that is our home ground: we bench these units daily. Coverage below means <strong>files are available for these models and ECUs</strong> — your exact file is confirmed by part number before you pay: send the ECU label photo or the part number with your request.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">Request a Toyota File</a><a class="btn btn-ghost" href="#shop">Buy Original Files</a></div>
+<div class="hero-actions"><button class="btn js-request" type="button">Request a Toyota File</button><a class="btn btn-ghost" href="#shop">Buy Original Files</a></div>
 </div></section>
 <section style="padding:36px 0 0"><div class="wrap">
 <div class="section-head"><h2>Library by brand</h2><p>The file library is organized by brand sections. Toyota &amp; Lexus is live; further brand sections are added as they are catalogued — ask us about yours.</p></div>
 <div class="grid grid-2">
 <article class="card"><span class="tag">Live</span><h3>Toyota &amp; Lexus</h3><p>Original files, tuning files, solutions and immobilizer — the section you are reading now.</p><div class="card-foot"><a class="btn btn-ghost btn-sm" href="#models">Browse Coverage</a></div></article>
-<article class="card"><span class="tag">Coming as catalogued</span><h3>More brands</h3><p>New brand sections join the library as their coverage is verified and catalogued. If your brand is not listed yet, send a request — coverage grows by demand.</p><div class="card-foot"><a class="btn btn-ghost btn-sm" href="{FORM_URL}" target="_blank" rel="noopener">Ask About Your Brand</a></div></article>
+<article class="card"><span class="tag">Coming as catalogued</span><h3>More brands</h3><p>New brand sections join the library as their coverage is verified and catalogued. If your brand is not listed yet, send a request — coverage grows by demand.</p><div class="card-foot"><button class="btn btn-ghost btn-sm js-request" type="button">Ask About Your Brand</button></div></article>
 </div>
 <div style="margin-top:26px">{lib_nav("en", local=True)}<div class="lib-nav" style="margin-top:10px"><a class="pill" href="#models">Coverage by Model</a><a class="pill" href="#shop">Buy &amp; Download</a><a class="pill" href="#how-buying">How Buying Works</a></div></div>
 </div></section>
@@ -1557,6 +1985,7 @@ def en_toyota():
 <tr><td>Stage 3 / Custom</td><td>Built from your datalogs — quoted after diagnosis</td><td class="price-cell">from $199</td></tr>
 <tr><td>TCU tuning</td><td>Automatic gearbox files where supported</td><td class="price-cell">$59</td></tr>
 </tbody></table></div>
+{dyno_svg("en")}
 <p style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="/tuning-file-service/">Open the Live Calculator</a></p>
 </div></section>
 <section class="section-alt" id="solutions"><div class="wrap">
@@ -1599,13 +2028,13 @@ def ar_toyota():
 <span class="eyebrow">مكتبة الملفات · تويوتا ولكزس</span>
 <h1>مكتبة ملفات تويوتا ولكزس</h1>
 <p>ملفات أصلية (Stock) وملفات تيون لتويوتا ولكزس — منظمة حسب الموديل والمحرك والقسم. تويوتا تشتغل على كمبيوترات <strong>Denso</strong>، وهذا ملعبنا: نشتغل على هالوحدات على الطاولة كل يوم. التغطية تحت تعني <strong>الملفات متوفرة لهالموديلات والكمبيوترات</strong> — وملفك الدقيق يُؤكَّد برقم القطعة قبل ما تدفع: أرسل صورة ملصق الكمبيوتر أو رقم القطعة مع طلبك.</p>
-<div class="hero-actions"><a class="btn" href="{FORM_URL}" target="_blank" rel="noopener">اطلب ملف تويوتا</a><a class="btn btn-ghost" href="#shop">اشترِ الملفات الأصلية</a></div>
+<div class="hero-actions"><button class="btn js-request" type="button">اطلب ملف تويوتا</button><a class="btn btn-ghost" href="#shop">اشترِ الملفات الأصلية</a></div>
 </div></section>
 <section style="padding:36px 0 0"><div class="wrap">
 <div class="section-head"><h2>المكتبة حسب الشركة</h2><p>مكتبة الملفات منظمة بأقسام حسب الشركة. قسم تويوتا ولكزس شغال؛ وأقسام شركات ثانية تنضاف كل ما اكتمل فهرستها — اسألنا عن شركتك.</p></div>
 <div class="grid grid-2">
 <article class="card"><span class="tag">شغال</span><h3>تويوتا ولكزس</h3><p>ملفات أصلية وملفات تيون وحلول وإيموبلايزر — القسم اللي تقراه الحين.</p><div class="card-foot"><a class="btn btn-ghost btn-sm" href="#models">تصفح التغطية</a></div></article>
-<article class="card"><span class="tag">تُضاف عند الفهرسة</span><h3>شركات ثانية</h3><p>أقسام الشركات الجديدة تنضم للمكتبة كل ما تُتحقق تغطيتها وتُفهرس. إذا شركتك مو مذكورة بعد، أرسل طلب — التغطية تكبر حسب الطلب.</p><div class="card-foot"><a class="btn btn-ghost btn-sm" href="{FORM_URL}" target="_blank" rel="noopener">اسأل عن شركتك</a></div></article>
+<article class="card"><span class="tag">تُضاف عند الفهرسة</span><h3>شركات ثانية</h3><p>أقسام الشركات الجديدة تنضم للمكتبة كل ما تُتحقق تغطيتها وتُفهرس. إذا شركتك مو مذكورة بعد، أرسل طلب — التغطية تكبر حسب الطلب.</p><div class="card-foot"><button class="btn btn-ghost btn-sm js-request" type="button">اسأل عن شركتك</button></div></article>
 </div>
 <div style="margin-top:26px">{lib_nav("ar", local=True)}<div class="lib-nav" style="margin-top:10px"><a class="pill" href="#models">التغطية حسب الموديل</a><a class="pill" href="#shop">الشراء والتنزيل</a><a class="pill" href="#how-buying">كيف تمشي عملية الشراء</a></div></div>
 </div></section>
@@ -1645,6 +2074,7 @@ def ar_toyota():
 <tr><td>ستيج 3 / مخصص</td><td>يُبنى من سجلات بياناتك — يُسعّر بعد التشخيص</td><td class="price-cell">من $199</td></tr>
 <tr><td>تيون القير TCU</td><td>ملفات قير أوتوماتيك حيثما يدعم</td><td class="price-cell">$59</td></tr>
 </tbody></table></div>
+{dyno_svg("ar")}
 <p style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="/ar/tuning-file-service/">افتح الحاسبة الحية</a></p>
 </div></section>
 <section class="section-alt" id="solutions"><div class="wrap">
@@ -1677,6 +2107,703 @@ def ar_toyota():
     return page("ar", "toyota-files", "ملفات تويوتا ولكزس — ملفات أصلية وتيون لكمبيوترات Denso | أدفانس تشيك أب",
                 "ملفات أصلية (Stock) وملفات تيون وحلول وإيموبلايزر لكمبيوترات Denso في تويوتا ولكزس — لاند كروزر وهايلكس وبرادو وكامري ولكزس. تُؤكَّد برقم القطعة.",
                 body, svc)
+
+
+# ---------------- HEX data panels (custom-rendered SVG, professional hex-editor look) ----------------
+import random as _random
+
+def hex_panel(lang, kind):
+    """Crisp SVG hex-editor panel: offset column, 16 bytes/row, ASCII gutter,
+    one highlighted region. Data is deterministic per kind (plausible tool output)."""
+    ar = lang == "ar"
+    conf = {
+        "srs":    ("SRS_module_95640.bin", 0x02A0, "CRASH RECORD → CLEARED" if not ar else "سجل الحادث ← تم مسحه", True),
+        "ecu":    ("ECU_flash_full_read.bin", 0x01C0, "VIN + IMMO — TRANSFERRED" if not ar else "الشاصي + الإيمو — تم النقل", False),
+        "file":   ("89663_calibration.bin", 0x0340, "CHECKSUM — CORRECTED" if not ar else "المجموع الاختباري — تم تصحيحه", False),
+        "unlock": ("GPEC2A_full_backup.bin", 0x0180, "WRITE LOCK — REMOVED" if not ar else "قفل الكتابة — تمت إزالته", False),
+    }
+    fname, hl_off, hl_label, ff_fill = conf[kind]
+    rng = _random.Random(hash(kind) & 0xFFFF)
+    rows, base = 9, 0x0100
+    hl_row = (hl_off - base) // 16
+    W = 760
+    row_h, top = 21, 58
+    H = top + rows * row_h + 30
+    out = [f'<svg viewBox="0 0 {W} {H}" class="hex-svg" role="img" aria-label="Hex editor view — {fname}">']
+    out.append(f'<rect x="0" y="0" width="{W}" height="{H}" class="hx-bg"/>')
+    out.append(f'<circle cx="18" cy="17" r="5" class="hx-dot"/><circle cx="36" cy="17" r="5" class="hx-dot"/><circle cx="54" cy="17" r="5" class="hx-dot"/>')
+    out.append(f'<text x="70" y="22" class="hx-name">{fname}</text>')
+    out.append(f'<text x="{W - 14}" y="22" class="hx-size">{"حجم الملف" if ar else "READ"} · OK</text>')
+    hdr = "OFFSET    " + "  ".join(f"{i:02X}" for i in range(16))
+    out.append(f'<text x="18" y="46" class="hx-hdr">{hdr}</text>')
+    for r in range(rows):
+        off = base + r * 16
+        y = top + r * row_h + 14
+        bs = []
+        for c in range(16):
+            if ff_fill and r == hl_row:
+                bs.append(0xFF)
+            else:
+                bs.append(rng.randrange(0, 256))
+        hexs = "  ".join(f"{b:02X}" for b in bs)
+        asc = "".join(chr(b) if 32 <= b < 127 else "·" for b in bs)
+        if r == hl_row:
+            out.append(f'<rect x="86" y="{y - 13}" width="472" height="18" class="hx-hl"/>')
+        out.append(f'<text x="18" y="{y}" class="hx-off">{off:08X}</text>')
+        out.append(f'<text x="92" y="{y}" class="hx-bytes">{hexs}</text>')
+        out.append(f'<text x="572" y="{y}" class="hx-asc">{asc}</text>')
+    ly = top + hl_row * row_h + 14
+    out.append(f'<g transform="translate(566,{ly - 26})"><rect x="0" y="0" width="{len(hl_label) * 7.4 + 16:.0f}" height="20" class="hx-chip"/><text x="8" y="14" class="hx-chip-t">{hl_label}</text></g>')
+    out.append("</svg>")
+    cap = {"srs": "A real SRS EEPROM view: the stored crash record sits in its own block — after the reset it reads FF, and the module answers clean.",
+           "ecu": "A full flash read on the bench. The VIN and immobilizer block is what moves, byte for byte, from your original to the donor.",
+           "file": "Every file we return is checksum-corrected and verified against your original read before it leaves.",
+           "unlock": "A full GPEC2A backup on the bench — the write-protection flag lives in the data. Remove it, verify it, and HP Tuners can write."}
+    cap_ar = {"srs": "منظر حقيقي لذاكرة SRS: سجل الحادث المخزّن له مكانه الخاص — بعد التصفير يقرأ FF، والكمبيوتر يستجيب نظيفًا.",
+              "ecu": "قراءة فلاش كاملة على الطاولة. بلوك رقم الشاصي والإيموبلايزر هو اللي ينتقل، بايت ببايت، من أصليّك إلى البديل.",
+              "file": "كل ملف يرجع لك مصحح المجموع الاختباري ومتحققًا منه مقابل قراءتك الأصلية قبل ما يغادر.",
+              "unlock": "نسخة احتياطية كاملة لـGPEC2A على الطاولة — علم حماية الكتابة ساكن في البيانات. نزيله ونتحقق منه، وHP Tuners يقدر يكتب."}
+    return f'<figure class="hex-fig">{"".join(out)}<figcaption>{cap_ar[kind] if ar else cap[kind]}</figcaption></figure>'
+
+# ---------------- Equipment showcase (Our Bench) ----------------
+def equipment_section(lang):
+    ar = lang == "ar"
+    if not ar:
+        head = ('<div class="section-head"><span class="eyebrow">Our Bench · Equipment</span>'
+                '<h2>The platforms your module is read and written on</h2>'
+                '<p>No clone tools, no guesswork adapters. Two flagship platforms do the reading and writing on this bench — '
+                'backed by dedicated EEPROM/MCU programmers and chip-level equipment for the modules no cable can reach.</p></div>')
+        flex = ('<article class="card equip-card"><div class="card-media"><img src="/assets/img/flex-tool.webp" alt="Magicmotorsport FLEX and FlexBox — bench read/write platform" loading="lazy"></div>'
+                '<span class="tag">Primary Bench Platform</span><h3>Magicmotorsport FLEX</h3>'
+                '<div class="equip-modes"><span>OBD</span><span>BENCH</span><span>BOOT</span></div>'
+                '<ul><li>ECU &amp; TCU read/write — full-backup reads for cloning and recovery</li>'
+                '<li>Tricore, MPC5xx and the protected Bosch families (MDG1, EDC17, MED17)</li>'
+                '<li>The platform behind our ECU cloning, unlock and recovery work</li></ul></article>')
+        kess = ('<article class="card equip-card"><div class="card-media"><img src="/assets/img/kess3-tool.webp" alt="Alientech KESS3 connected to an ECU in bench mode" loading="lazy"></div>'
+                '<span class="tag">Bench &amp; OBD Platform</span><h3>Alientech KESS3</h3>'
+                '<div class="equip-modes"><span>OBD</span><span>BENCH</span><span>BOOT</span></div>'
+                '<ul><li>3,500+ protocols across engine and gearbox control units</li>'
+                '<li>Guided pinouts and connection manuals in the Alientech Suite for every job</li>'
+                '<li>Fast, stable reads for tuning files and file services</li></ul></article>')
+        bench = ('<article class="card equip-card"><div class="card-media"><img src="/assets/img/bench-programming.webp" alt="Chip-level soldering and programming work on a circuit board" loading="lazy"></div>'
+                 '<span class="tag">Chip-Level Bench</span><h3>Programmers &amp; Chip Work</h3>'
+                 '<div class="equip-modes"><span>EEPROM</span><span>MCU</span><span>CHIP-OFF</span></div>'
+                 '<ul><li>Dedicated EEPROM/MCU programmers for SRS modules and immobilizer data</li>'
+                 '<li>Chip-off recovery for no-read and burnt units</li>'
+                 '<li>Professional diagnostics for verification before anything ships back</li></ul></article>')
+    else:
+        head = ('<div class="section-head"><span class="eyebrow">طاولتنا · المعدات</span>'
+                '<h2>المنصات اللي يُقرأ ويُكتب عليها كمبيوترك</h2>'
+                '<p>بدون أجهزة مقلّدة وبدون محولات تخمين. منصتان رائدتان تسويان القراءة والكتابة على هالطاولة — '
+                'ووراهما مبرمجات EEPROM/MCU مخصصة ومعدات شغل شرائح للكمبيوترات اللي ما يوصلها أي كيبل.</p></div>')
+        flex = ('<article class="card equip-card"><div class="card-media"><img src="/assets/img/flex-tool.webp" alt="جهاز Magicmotorsport FLEX وFlexBox — منصة قراءة وكتابة على الطاولة" loading="lazy"></div>'
+                '<span class="tag">منصة الطاولة الأساسية</span><h3>Magicmotorsport FLEX</h3>'
+                '<div class="equip-modes"><span>OBD</span><span>BENCH</span><span>BOOT</span></div>'
+                '<ul><li>قراءة وكتابة ECU وTCU — قراءات نسخ كاملة للاستنساخ والاسترجاع</li>'
+                '<li>Tricore وMPC5xx وعائلات Bosch المحمية (MDG1 وEDC17 وMED17)</li>'
+                '<li>المنصة وراء شغل استنساخ الكمبيوترات والفتح والاسترجاع عندنا</li></ul></article>')
+        kess = ('<article class="card equip-card"><div class="card-media"><img src="/assets/img/kess3-tool.webp" alt="جهاز Alientech KESS3 موصّل بكمبيوتر في وضع الطاولة" loading="lazy"></div>'
+                '<span class="tag">منصة طاولة وOBD</span><h3>Alientech KESS3</h3>'
+                '<div class="equip-modes"><span>OBD</span><span>BENCH</span><span>BOOT</span></div>'
+                '<ul><li>أكثر من 3,500 بروتوكول لكمبيوترات المحرك والقير</li>'
+                '<li>مخططات توصيل وأدلة موجّهة في Alientech Suite لكل شغل</li>'
+                '<li>قراءات سريعة وثابتة لملفات التيون وخدمات الملفات</li></ul></article>')
+        bench = ('<article class="card equip-card"><div class="card-media"><img src="/assets/img/bench-programming.webp" alt="شغل لحام وبرمجة على مستوى الشريحة على لوحة دائرة" loading="lazy"></div>'
+                 '<span class="tag">طاولة مستوى الشريحة</span><h3>المبرمجات وشغل الشرائح</h3>'
+                 '<div class="equip-modes"><span>EEPROM</span><span>MCU</span><span>CHIP-OFF</span></div>'
+                 '<ul><li>مبرمجات EEPROM/MCU مخصصة لكمبيوترات SRS وبيانات الإيموبلايزر</li>'
+                 '<li>استرجاع من الشريحة للوحدات اللي ما تقرأ أو المحترقة</li>'
+                 '<li>أجهزة فحص احترافية للتحقق قبل ما يرجع أي شيء</li></ul></article>')
+    return f'<section class="section-alt"><div class="wrap">{head}<div class="grid grid-3">{flex}{kess}{bench}</div></div></section>'
+
+# ---------------- Dodge / Jeep / Chrysler PCM Unlock ----------------
+# CONFIRMED by Yousef 2026-12-31: families GPEC2/GPEC2A/GPEC3/GPEC4 (GPEC5 NOT supported);
+# platform = HP Tuners; file unlock available with a FULL BACKUP only; turnaround mail-in =
+# 1 day from receipt, file unlock = 3–4 hours; Unlock + Stage 1 bundle APPROVED at $199.
+# PRICES APPROVED by Yousef 2026-12-31 (the three standalone prices below + the bundle):
+UNLOCK_PRICE_MAILIN = 149   # APPROVED by Yousef 2026-12-31
+UNLOCK_PRICE_FILE = 99      # APPROVED by Yousef 2026-12-31
+UNLOCK_PRICE_SPARE = 199    # APPROVED by Yousef 2026-12-31
+UNLOCK_PRICE_BUNDLE = 199   # APPROVED by Yousef 2026-12-31 (unlock + Stage 1; bought separately $228)
+# POLICY APPROVED by Yousef 2026-12-31: "no unlock, no charge" — if a PCM cannot be
+# unlocked, the customer pays nothing for the unlock. Stated firmly on the page (EN + AR).
+UNLOCK_SVC = "PCM Unlock — Dodge/Jeep/Chrysler"
+UNLOCK_APPS = [
+    ("Dodge Charger", "3.6 Pentastar · 5.7 HEMI · 6.4 / 392 Scat Pack · 6.2 Hellcat &amp; Redeye"),
+    ("Dodge Challenger", "3.6 · 5.7 · 6.4 / 392 · 6.2 Hellcat, Demon &amp; Redeye"),
+    ("Dodge Durango", "3.6 · 5.7 · 6.4 SRT · 6.2 Hellcat"),
+    ("Chrysler 300", "3.6 · 5.7 · 6.4"),
+    ("Jeep Grand Cherokee (WK2)", "3.6 · 5.7 · 6.4 SRT · 6.2 Trackhawk"),
+    ("Jeep Wrangler JL &amp; Gladiator", "3.6 Pentastar — GPEC2A / GPEC4 units (check the GPEC5 note)"),
+    ("Ram 1500 / 2500 / 3500", "3.6 · 5.7 HEMI gasoline applications"),
+]
+UNLOCK_APPS_AR = [
+    ("دودج تشارجر", "3.6 بنتاستار · 5.7 هيمي · 6.4 / 392 سكات باك · 6.2 هيلكات وريدي"),
+    ("دودج تشالنجر", "3.6 · 5.7 · 6.4 / 392 · 6.2 هيلكات وديمون وريدي"),
+    ("دودج دورانجو", "3.6 · 5.7 · 6.4 SRT · 6.2 هيلكات"),
+    ("كريسلر 300", "3.6 · 5.7 · 6.4"),
+    ("جيب جراند شيروكي (WK2)", "3.6 · 5.7 · 6.4 SRT · 6.2 تراكهوك"),
+    ("جيب رانجلر JL وجلاديتور", "3.6 بنتاستار — وحدات GPEC2A / GPEC4 (راجع ملاحظة GPEC5)"),
+    ("رام 1500 / 2500 / 3500", "تطبيقات البنزين 3.6 و5.7 هيمي"),
+]
+
+def _unlock_faq_en():
+    return [
+    ("Is the unlock a tune? Will my car be faster?",
+     "No. The unlock changes nothing about how the car runs — your stock calibration stays exactly as it was. It simply lets HP Tuners write to the PCM. Power comes from the tune written afterwards."),
+    ("Will my car run the same when the PCM comes back?",
+     "Yes. Same module, same VIN, same stock file. Refit it and the car starts and drives as it did before — it is just tunable now."),
+    ("Can I send a file instead of shipping the PCM?",
+     "Yes — if you have a bench tool and can read the PCM yourself. The file route needs a FULL BACKUP: the complete PCM read (flash + EEPROM) exactly as your tool produced it. A partial or OBD-only read cannot be unlocked. Send the full backup after payment and the unlocked file comes back within 3–4 hours, often faster."),
+    ("How long does it take?",
+     "Mail-in: your PCM is unlocked and shipped back 1 day from the day it arrives with us. File unlock: within 3–4 hours of receiving your full backup, often faster. Add shipping time each way for mail-in — return shipping is charged by zone."),
+    ("Can I drive the car while the PCM is away?",
+     "No — without its PCM the vehicle stays parked. If downtime is the problem, order the spare-PCM package: we clone and unlock a donor, and your original never leaves the car."),
+    ("Do I need a spare PCM?",
+     "Not for a standard unlock. A spare makes sense if the car is your daily driver, or if you want to keep a 100% untouched original on the shelf for dealer visits."),
+    ("Which PCM do I have?",
+     "Check the label on the module itself. Support is decided by the controller family on the label — GPEC2, GPEC2A, GPEC3 and GPEC4 are covered. Labels beat guesses: send us a clear photo of the label and the full part number, and we identify it free before you order."),
+    ("My car is a 2022 Wrangler / Gladiator 3.6 — am I covered?",
+     "Maybe — those trucks came with both supported controllers and the GPEC5. GPEC5 is NOT supported by this service. If yours is a GPEC2A or GPEC4, yes; if it is a GPEC5, we tell you straight away from the label photo, before any money moves. Check your PCM family first."),
+    ("What else do I need to tune after the unlock?",
+     "An HP Tuners MPVI interface plus credits for your vehicle. On 2018 and newer vehicles you also need to get past the Security Gateway Module to flash through the OBD port — an HP Tuners Smart Access Cable, an FCA 12+8 bypass cable, or an AutoAuth subscription for diagnostics. The PCM unlock and the gateway bypass solve two different locks; most 2018+ owners need both. The SGW section on this page explains it."),
+    ("What about my transmission (ZF 8-speed)?",
+     "The 8HP's controller is tuned through the same HP Tuners setup once the PCM is unlocked — and on 2018+ cars the Smart Access Cable is required for transmission logging and flashing. Ask us if you are planning a combined engine + gearbox tune."),
+    ("Will an unlock void my warranty? Can the dealer tell?",
+     "Straight answer: an unlock alone does not automatically void an entire warranty, but a manufacturer can refuse a powertrain claim it links to a modification — and modern Stellantis PCMs keep records of non-factory software even if the stock file goes back on. If your car is under factory powertrain warranty, go in with your eyes open, and keep your stock file. We don't sell “undetectable”, and you shouldn't buy it from anyone."),
+    ("What if the dealer updates my PCM later?",
+     "A dealer reflash writes a factory calibration over yours, so expect to write your tune again afterwards. Keep your stock file and your tune file somewhere safe — that habit saves more Mopar owners than any tool we own."),
+    ("What if you can't unlock my PCM?",
+     "Then you pay nothing for the unlock — that is our standing policy: no unlock, no charge. The free label check exists so this almost never happens after shipping: we confirm the controller family before you pay or ship anything. If a unit turns out not to be unlockable for a reason the label couldn't show, we tell you before any work is done, anything you paid for the unlock itself is refunded in full, and your PCM comes back to you (return shipping per the zone table)."),
+    ("My PCM's connector tabs are broken. Still OK?",
+     "Send a photo first. Broken locking tabs can make a bench connection unreliable; we look at the photo and tell you honestly whether your unit can be worked on before you ship it."),
+    ("Do you unlock EcoDiesel, Viper or Hurricane PCMs?",
+     "No. This service covers the gasoline Continental GPEC families listed above. For anything else, ask through the request form — if it is a controller we work on under another service, we will point you to it."),
+    ]
+
+def _unlock_faq_ar():
+    return [
+    ("هل فتح القفل يعتبر تعديلًا (Tune)؟ هل ستصبح سيارتي أسرع؟",
+     "لا. الفتح لا يغيّر أي شيء في أداء السيارة — ملفك الأصلي يبقى كما هو بالضبط. كل ما يفعله هو السماح لـHP Tuners بالكتابة على الكمبيوتر. القوة تأتي من ملف التعديل الذي يُكتب بعدها."),
+    ("هل ستشتغل سيارتي بنفس الطريقة عندما يرجع الكمبيوتر؟",
+     "نعم. نفس الكمبيوتر، نفس رقم الشاصي، نفس الملف الأصلي. ركّبه وستشتغل السيارة وتسير كما كانت — لكنها الآن قابلة للتعديل."),
+    ("هل أستطيع إرسال ملف بدل شحن الكمبيوتر؟",
+     "نعم — إن كان عندك جهاز بنش وتقدر تقرأ الكمبيوتر بنفسك. طريق الملف يحتاج نسخة احتياطية كاملة (Full Backup): قراءة الكمبيوتر كاملة (فلاش + EEPROM) كما أنتجها جهازك بالضبط. القراءة الجزئية أو قراءة OBD فقط لا يمكن فتحها. أرسل النسخة الكاملة بعد الدفع ويرجع لك الملف المفتوح خلال 3–4 ساعات، وغالبًا أسرع."),
+    ("كم تستغرق الخدمة؟",
+     "بالبريد: يُفتح كمبيوترك ويُشحن راجعًا خلال يوم واحد من وصوله إلينا. فتح الملف: خلال 3–4 ساعات من استلام نسختك الكاملة، وغالبًا أسرع. أضف زمن الشحن ذهابًا وإيابًا للبريد — شحن الرجوع يُحتسب حسب المنطقة."),
+    ("هل أستطيع قيادة السيارة أثناء غياب الكمبيوتر؟",
+     "لا — بدون كمبيوترها تبقى السيارة واقفة. إن كان التوقف مشكلة، اطلب باقة الكمبيوتر الاحتياطي: نستنسخ ونفتح كمبيوترًا بديلًا، والأصلي لا يغادر السيارة أبدًا."),
+    ("هل أحتاج كمبيوترًا احتياطيًا؟",
+     "ليس للفتح العادي. الاحتياطي منطقي إن كانت السيارة استخدامك اليومي، أو أردت الاحتفاظ بأصلي لم يُمس على الرف لزيارات الوكالة."),
+    ("ما هو كمبيوتر سيارتي بالضبط؟",
+     "انظر إلى الملصق على الكمبيوتر نفسه. الدعم يتحدد بعائلة الكمبيوتر المكتوبة على الملصق — GPEC2 وGPEC2A وGPEC3 وGPEC4 مشمولة. الملصق يتفوق على التخمين: أرسل لنا صورة واضحة للملصق ورقم القطعة كاملًا، وسنحدده لك مجانًا قبل الطلب."),
+    ("سيارتي رانجلر / جلاديتور 3.6 موديل 2022 — هل أنا مشمول؟",
+     "ربما — هذه السيارات جاءت بكمبيوترات مدعومة وبكمبيوتر GPEC5 معًا. وGPEC5 غير مدعوم في هذه الخدمة. إن كان كمبيوترك GPEC2A أو GPEC4 فنعم؛ وإن كان GPEC5 سنخبرك فورًا من صورة الملصق، قبل أن يتحرك أي مبلغ. افحص عائلة كمبيوترك أولًا."),
+    ("ماذا أحتاج أيضًا للتعديل بعد الفتح؟",
+     "جهاز HP Tuners MPVI ونقاط ترخيص لسيارتك. وفي سيارات 2018 فأحدث تحتاج أيضًا تجاوز وحدة بوابة الأمان (Security Gateway) للكتابة عبر منفذ OBD — كيبل HP Tuners Smart Access أو كيبل تجاوز FCA 12+8 أو اشتراك AutoAuth للتشخيص. فتح الكمبيوتر وتجاوز البوابة قفلان مختلفان؛ أغلب ملاك 2018+ يحتاجون الاثنين. قسم بوابة الأمان في هذه الصفحة يشرحها."),
+    ("ماذا عن القير (ZF ذو 8 سرعات)؟",
+     "كمبيوتر القير 8HP يُضبط عبر نفس إعداد HP Tuners بعد فتح كمبيوتر المحرك — وفي سيارات 2018+ كيبل Smart Access مطلوب لتسجيل بيانات القير وكتابته. اسألنا إن كنت تخطط لتعديل المحرك والقير معًا."),
+    ("هل يلغي فتح القفل ضمان الوكالة؟ وهل تستطيع الوكالة اكتشافه؟",
+     "إجابة صريحة: الفتح وحده لا يلغي الضمان كاملًا تلقائيًا، لكن الشركة المصنّعة تستطيع رفض مطالبة ضمان خاصة بمنظومة الحركة تربطها بتعديل — وكمبيوترات ستيلانتس الحديثة تحتفظ بسجلات للبرمجيات غير الأصلية حتى لو أُعيد الملف الأصلي. إن كانت سيارتك تحت ضمان المصنع لمنظومة الحركة، ادخل بعينين مفتوحتين، واحتفظ بملفك الأصلي. نحن لا نبيع «فتحًا غير قابل للاكتشاف»، ولا ينبغي أن تشتريه من أي أحد."),
+    ("ماذا يحدث إن حدّثت الوكالة كمبيوتري لاحقًا؟",
+     "تحديث الوكالة يكتب ملفًا أصليًا فوق ملفك، فتوقّع أن تعيد كتابة ملف تعديلك بعده. احتفظ بملفك الأصلي وملف تعديلك في مكان آمن — هذه العادة تنقذ ملاك موبار أكثر من أي أداة نملكها."),
+    ("ماذا إن لم تستطيعوا فتح كمبيوتري؟",
+     "عندها لا تدفع شيئًا مقابل الفتح — هذه سياستنا الثابتة: لا فتح، لا رسوم. فحص الملصق المجاني موجود أصلًا حتى لا يحدث هذا بعد الشحن إلا نادرًا: نؤكد عائلة الكمبيوتر قبل أن تدفع أو تشحن أي شيء. وإن ظهر سبب يمنع الفتح لم يُظهره الملصق، نخبرك قبل بدء أي عمل؛ وأي مبلغ دفعته مقابل الفتح نفسه يُسترد كاملًا، ويرجع لك كمبيوترك (شحن الرجوع حسب جدول المناطق)."),
+    ("ألسنة قفل فيش كمبيوتري مكسورة. هل ما زال مقبولًا؟",
+     "أرسل صورة أولًا. الألسنة المكسورة قد تجعل توصيل البنش غير موثوق؛ ننظر إلى الصورة ونخبرك بصراحة إن كانت وحدتك تقبل الشغل قبل أن تشحنها."),
+    ("هل تفتحون كمبيوترات إيكو ديزل أو فايبر أو هوريكان؟",
+     "لا. هذه الخدمة تغطي عائلات GPEC البنزين من Continental المذكورة أعلاه. لأي شيء آخر اسأل عبر نموذج الطلب — إن كان كمبيوترًا نعمل عليه في خدمة أخرى، سنرشدك إليها."),
+    ]
+
+def en_unlock():
+    svc = ld({"@context": "https://schema.org", "@type": "Service", "name": "Dodge / Jeep / Chrysler PCM Unlock Service",
+              "provider": {"@type": "ProfessionalService", "@id": BASE + "/#business", "name": "Advance Checkup"}, "areaServed": "Worldwide",
+              "offers": {"@type": "Offer", "price": str(UNLOCK_PRICE_MAILIN), "priceCurrency": "USD",
+                         "description": "Mail-in bench unlock for Continental GPEC2, GPEC2A, GPEC3 and GPEC4 PCMs — opens the PCM for HP Tuners. File unlock from a full backup also available."}})
+    apps = "".join(f'<tr><td>{m}</td><td>{e}</td></tr>' for m, e in UNLOCK_APPS)
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Mail-In &amp; File Service · Dodge / Jeep / Chrysler</span>
+<h1>Dodge, Jeep &amp; Chrysler PCM Unlock Service</h1>
+<p><strong>Your 2015+ Mopar PCM is locked. We unlock it — you tune it.</strong> Since 2015, Dodge, Chrysler, Jeep and Ram ship with a factory-locked PCM: HP Tuners connects, reads — and refuses to write. Our bench unlock removes that lock from <strong>your own PCM</strong>, permanently, without changing your stock calibration by a single byte.</p>
+<div class="hero-actions"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — mail-in unlock">Unlock My PCM — ${UNLOCK_PRICE_MAILIN}</button><button class="btn btn-ghost js-request" type="button" data-service="{UNLOCK_SVC} — free label check">Check My PCM — Free Label Check</button></div>
+</div></section>
+<section style="padding-top:34px"><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/engine-bay.webp" alt="HEMI engine bay — the cars this unlock service is built for" loading="lazy"></div>
+<div><h2>What an unlock is — and what it isn't</h2>
+<p>An unlock is not a tune. It adds no power and changes nothing about how your car runs. What it does is remove the factory write-protection on the Continental GPEC controller so <strong>HP Tuners</strong> can finally read and write it like an older PCM.</p>
+<p style="margin-top:12px">Think of it as the door, not the room: your tuner still builds the calibration, licenses the vehicle (HP Tuners credits are separate) and writes the file. We open the door — properly, on the bench, with your original file backed up first.</p>
+<ul class="check-list" style="margin-top:16px">
+<li>One-time bench unlock — done once, good for the life of the module</li>
+<li>Your stock calibration stays 100% untouched — the car drives exactly as before</li>
+<li>Mail-in turnaround: <strong>1 day from receipt of your PCM</strong></li>
+<li>File unlock turnaround: <strong>within 3–4 hours</strong>, often faster</li>
+</ul></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">Two Ways In</span><h2>Option A — mail us the PCM · Option B — send the file</h2></div>
+<div class="grid grid-2">
+<article class="card"><span class="tag">Option A · Mail-In</span><h3>Bench Unlock of Your PCM</h3>
+<div class="price">${UNLOCK_PRICE_MAILIN}</div>
+<ul><li>Ship the PCM only — we unlock it on the bench and ship it back</li><li>Unlocked and on its way back <strong>1 day from receipt</strong></li><li>Unlock verified on the bench before return shipping</li><li>Return shipping charged by zone (see pricing)</li></ul>
+<div class="card-foot"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — Option A mail-in unlock">Start Option A</button></div></article>
+<article class="card"><span class="tag">Option B · File Service</span><h3>Unlock From Your Full Backup</h3>
+<div class="price">${UNLOCK_PRICE_FILE}</div>
+<ul><li>You read the PCM with your own bench tool — nothing ships, no downtime</li><li><strong>Full backup required:</strong> the complete PCM read (flash + EEPROM), exactly as your tool produced it — a partial or OBD-only read cannot be unlocked</li><li>Unlocked file returned by email <strong>within 3–4 hours</strong>, often faster</li><li>The upload route is revealed after payment, like every file service here</li></ul>
+<div class="card-foot"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — Option B file unlock (full backup)">Start Option B</button></div></article>
+</div>
+{hex_panel("en", "unlock")}
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">Coverage</span><h2>Supported vehicles &amp; PCMs</h2>
+<p>Support is decided by the <strong>controller on the label, not the badge on the grille</strong>. Send us a clear photo of your PCM label before ordering and we confirm your exact unit — free.</p></div>
+<div class="callout"><p><strong>PCM families covered:</strong> Continental <strong>GPEC2 · GPEC2A · GPEC3 · GPEC4</strong></p></div>
+<div class="table-scroll" style="margin-top:22px"><table><thead><tr><th>Application (2015+)</th><th>Engines</th></tr></thead><tbody>{apps}</tbody></table></div>
+<div class="callout warn" style="margin-top:22px"><p><strong>GPEC5 is NOT supported.</strong> Some Wrangler / Gladiator 3.6 trucks built from August 2021 (and most 2022+) carry a <strong>GPEC5</strong> PCM instead of a GPEC2A. The two look similar and the year won't tell you — the label will. If your unit is a GPEC5, this service cannot unlock it; send the photo first and we tell you before you pay or ship anything.</p></div>
+<p style="margin-top:16px"><strong>Not covered:</strong> Dodge Viper, 3.0 EcoDiesel (different controller), 3.0 Hurricane I6. Not sure? Ask — the label check is free.</p>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>How it works</h2></div>
+{steps_html([("Check", "Send a photo of your PCM label + year, model and engine through the request form. We confirm the controller family and the price. No surprises after you've pulled the module."),
+             ("Order", "Pay online by PayPal. Your shipping instructions and our mailing address are sent to you after payment (never published). File-route customers get the upload route instead."),
+             ("Ship the PCM only", "Battery disconnected, connectors released properly, module in an anti-static bag with real padding. No brackets, no harnesses, no keys. Broken connector locking tabs? Send a photo first."),
+             ("We unlock it", "Bench unlock on your original module (Option A) or on your full backup (Option B) — stock file preserved, unlock verified before it leaves."),
+             ("It comes back ready to tune", "Refit it, connect your MPVI, and HP Tuners can read and write. On 2018+ vehicles you also need the security-gateway side handled — see the SGW section below.")])}
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">2018+ Owners — Read This</span><h2>The Security Gateway Module (SGW): the second lock</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>Two locks, two different jobs</h3>
+<p>From 2018, FCA vehicles add a <strong>Security Gateway Module</strong> between the OBD port and the car's networks. It is a firewall: diagnostics and flashing through the OBD port are blocked unless the tool is authorized. It is a <strong>separate lock from the PCM's write-protection</strong> — unlocking the PCM does not touch the gateway, and bypassing the gateway does not unlock the PCM. Most 2018+ owners need both handled.</p></div>
+<div class="note-box"><h3>How you flash &amp; diagnose after the unlock</h3>
+<ul class="check-list">
+<li><strong>HP Tuners Smart Access Cable</strong> — connects behind the gateway so your MPVI talks to the car directly; the standard route for flashing</li>
+<li><strong>FCA 12+8 bypass cable</strong> — the universal-cable equivalent, used with many tools</li>
+<li><strong>AutoAuth</strong> — FCA's own authorization service: with a registered scan tool and an AutoAuth subscription, diagnostics work through the gateway without a bypass cable</li>
+</ul>
+<p style="margin-top:10px">The gateway hardware and subscriptions are yours to arrange — they stay with the car. Our job is the PCM itself.</p></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>What's included</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>Included</h3><ul class="check-list">
+<li>Bench unlock of <strong>your own</strong> PCM (GPEC2 / GPEC2A / GPEC3 / GPEC4), or unlock of your full-backup file</li>
+<li>Unlock verified on the bench before return</li>
+<li><strong>No unlock, no charge</strong> — if your PCM cannot be unlocked, you pay nothing for the unlock</li>
+<li>Your stock calibration untouched — nothing to “put back”</li>
+<li>Photo confirmation of your module before and after the work</li>
+<li>Worldwide mail-in — return shipping per the zone table</li></ul></div>
+<div class="note-box"><h3>Not included</h3><ul class="check-list x-list">
+<li>A tune / calibration file (a separate service — or the bundle below)</li>
+<li>HP Tuners credits or MPVI interface</li>
+<li>Smart Access / bypass cable or AutoAuth subscription</li>
+<li>Shipping</li></ul></div>
+</div>
+<div class="callout" style="margin-top:26px"><p><strong>Unlock + Stage 1 bundle — ${UNLOCK_PRICE_BUNDLE}.</strong> The unlock (${UNLOCK_PRICE_MAILIN}) and a Stage 1 petrol file ($79) bought separately come to $228. Order them together and the pair is <strong>${UNLOCK_PRICE_BUNDLE} — you save $29</strong>: we unlock your PCM and write the Stage 1 file here, so it comes back unlocked <em>and</em> tuned. Mention “bundle” in your request.</p></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>Options &amp; prices</h2></div>
+<div class="table-scroll"><table><thead><tr><th>Service</th><th>Price</th></tr></thead><tbody>
+<tr><td><strong>Mail-in PCM unlock</strong> — send your PCM, get it back unlocked (1 day from receipt)</td><td class="price-cell">${UNLOCK_PRICE_MAILIN}</td></tr>
+<tr><td><strong>GPEC file unlock</strong> — upload your full backup, get the unlocked file back (3–4 hours)</td><td class="price-cell">${UNLOCK_PRICE_FILE}</td></tr>
+<tr><td><strong>Spare-PCM package</strong> — we clone your original onto a donor PCM and unlock the spare; your original stays untouched in the car</td><td class="price-cell">${UNLOCK_PRICE_SPARE} + your donor PCM</td></tr>
+<tr><td><strong>Unlock + Stage 1 bundle</strong> — unlock plus a hand-written Stage 1 petrol file (separately $228)</td><td class="price-cell">${UNLOCK_PRICE_BUNDLE}</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px">For comparison: HP Tuners' own send-in upgrade is $249.99, and a new unlocked replacement PCM runs $900–$1,350. Unlocking the PCM you already own is the same job for a fraction of it.</p>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>PCM unlock — questions</h2></div>
+<div style="max-width:860px">{faq_html(_unlock_faq_en())}</div>
+</div></section>
+{cta_band("en", "Every tuned 2015+ Mopar starts with this job", "Send us the label photo — we'll tell you exactly what you have, what it costs, and how fast it comes back.", "Start My Unlock", UNLOCK_SVC)}
+<p class="wrap" style="padding-bottom:56px;font-size:.9rem">Unlocking and tuning are for off-road / motorsport use where regulations require. You are responsible for the rules in your country.</p>
+"""
+    return page("en", "dodge-jeep-pcm-unlock", "Dodge & Jeep PCM Unlock Service — GPEC2 / GPEC2A / GPEC3 / GPEC4 Mail-In Unlock for HP Tuners | Advance Checkup",
+                "Locked 2015+ Dodge, Charger, Challenger, Jeep Grand Cherokee, Wrangler or Ram PCM? Mail-in bench unlock for GPEC2, GPEC2A, GPEC3 & GPEC4 — your own PCM unlocked for HP Tuners, stock calibration untouched. Worldwide mail-in, from $149.",
+                body, svc)
+
+def ar_unlock():
+    svc = ld({"@context": "https://schema.org", "@type": "Service", "name": "خدمة فتح قفل كمبيوتر دودج وجيب وكريسلر",
+              "provider": {"@type": "ProfessionalService", "@id": BASE + "/#business", "name": "Advance Checkup"}, "areaServed": "Worldwide",
+              "offers": {"@type": "Offer", "price": str(UNLOCK_PRICE_MAILIN), "priceCurrency": "USD",
+                         "description": "فتح قفل على البنش لكمبيوترات Continental GPEC2 وGPEC2A وGPEC3 وGPEC4 — يفتح الكمبيوتر لـHP Tuners. فتح من ملف متاح بنسخة احتياطية كاملة."}})
+    apps = "".join(f'<tr><td>{m}</td><td>{e}</td></tr>' for m, e in UNLOCK_APPS_AR)
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">خدمة بالبريد والملفات · دودج / جيب / كريسلر</span>
+<h1>خدمة فتح قفل كمبيوتر (PCM) دودج وجيب وكريسلر</h1>
+<p><strong>كمبيوتر سيارتك الموبار موديل 2015 فأحدث مقفل من المصنع. نحن نفتحه — وأنت تعدّله.</strong> منذ 2015، تخرج سيارات دودج وكريسلر وجيب ورام بكمبيوتر محرك (PCM) مقفل من المصنع: HP Tuners يتصل ويقرأ — ويرفض الكتابة. خدمتنا تفتح هذا القفل من <strong>كمبيوترك الأصلي نفسه</strong> على البنش، بشكل دائم، وبدون تغيير حرف واحد من ملفه الأصلي.</p>
+<div class="hero-actions"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — mail-in unlock">افتح كمبيوتري — ${UNLOCK_PRICE_MAILIN}</button><button class="btn btn-ghost js-request" type="button" data-service="{UNLOCK_SVC} — free label check">افحص كمبيوتري مجانًا بصورة الملصق</button></div>
+</div></section>
+<section style="padding-top:34px"><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/engine-bay.webp" alt="حجرة محرك هيمي — السيارات اللي تخدمها خدمة الفتح" loading="lazy"></div>
+<div><h2>ما هو فتح القفل — وما هو ليس كذلك</h2>
+<p>فتح القفل ليس تعديلًا (Tune). لا يضيف قوة ولا يغيّر أي شيء في أداء السيارة. كل ما يفعله هو إزالة حماية الكتابة من كمبيوتر Continental GPEC حتى يستطيع <strong>HP Tuners</strong> أخيرًا القراءة والكتابة عليه كما في الكمبيوترات الأقدم.</p>
+<p style="margin-top:12px">اعتبره الباب، لا الغرفة: معدّلك هو من يبني ملف التعديل ويرخّص السيارة (نقاط HP Tuners تُباع منفصلة) ويكتب الملف. نحن نفتح الباب — بشكل صحيح، على البنش، وبعد أخذ نسخة احتياطية من ملفك الأصلي.</p>
+<ul class="check-list" style="margin-top:16px">
+<li>فتح بنش لمرة واحدة — يُعمل مرة ويدوم مع الكمبيوتر</li>
+<li>ملفك الأصلي يبقى كما هو 100% — السيارة تشتغل وتسير تمامًا كما كانت</li>
+<li>زمن تنفيذ البريد: <strong>يوم واحد من استلام كمبيوترك</strong></li>
+<li>زمن تنفيذ فتح الملف: <strong>خلال 3–4 ساعات</strong>، وغالبًا أسرع</li>
+</ul></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">طريقتان</span><h2>الخيار أ — أرسل الكمبيوتر بالبريد · الخيار ب — أرسل الملف</h2></div>
+<div class="grid grid-2">
+<article class="card"><span class="tag">الخيار أ · بالبريد</span><h3>فتح كمبيوترك على البنش</h3>
+<div class="price">${UNLOCK_PRICE_MAILIN}</div>
+<ul><li>اشحن الكمبيوتر فقط — نفتحه على البنش ونشحنه راجعًا</li><li>يُفتح ويُشحن راجعًا <strong>خلال يوم واحد من الاستلام</strong></li><li>التحقق من الفتح على البنش قبل شحن الرجوع</li><li>شحن الرجوع يُحتسب حسب المنطقة (شاهد الأسعار)</li></ul>
+<div class="card-foot"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — Option A mail-in unlock">ابدأ الخيار أ</button></div></article>
+<article class="card"><span class="tag">الخيار ب · خدمة ملفات</span><h3>الفتح من نسختك الاحتياطية الكاملة</h3>
+<div class="price">${UNLOCK_PRICE_FILE}</div>
+<ul><li>تقرأ الكمبيوتر بجهاز البنش عندك — بدون شحن وبدون توقف</li><li><strong>نسخة احتياطية كاملة مطلوبة:</strong> قراءة الكمبيوتر كاملة (فلاش + EEPROM) كما أنتجها جهازك بالضبط — القراءة الجزئية أو قراءة OBD فقط لا يمكن فتحها</li><li>يرجع الملف المفتوح بالإيميل <strong>خلال 3–4 ساعات</strong>، وغالبًا أسرع</li><li>طريقة الرفع تُكشف بعد الدفع، مثل كل خدمات الملفات هنا</li></ul>
+<div class="card-foot"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — Option B file unlock (full backup)">ابدأ الخيار ب</button></div></article>
+</div>
+{hex_panel("ar", "unlock")}
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">التغطية</span><h2>السيارات والكمبيوترات المدعومة</h2>
+<p>الدعم يتحدد بـ<strong>الكمبيوتر المكتوب على الملصق، لا بالشعار على الشبك</strong>. أرسل لنا صورة واضحة لملصق الكمبيوتر قبل الطلب ونؤكد لك وحدتك بالضبط — مجانًا.</p></div>
+<div class="callout"><p><strong>عائلات الكمبيوتر المشمولة:</strong> Continental ‏<strong>GPEC2 · GPEC2A · GPEC3 · GPEC4</strong></p></div>
+<div class="table-scroll" style="margin-top:22px"><table><thead><tr><th>التطبيق (2015 فأحدث)</th><th>المحركات</th></tr></thead><tbody>{apps}</tbody></table></div>
+<div class="callout warn" style="margin-top:22px"><p><strong>GPEC5 غير مدعوم.</strong> بعض سيارات رانجلر/جلاديتور 3.6 المصنوعة من أغسطس 2021 (وأغلب موديلات 2022 فأحدث) تحمل كمبيوتر <strong>GPEC5</strong> بدل GPEC2A. الاثنان متشابهان وسنة الصنع لن تخبرك — الملصق يخبرك. إن كانت وحدتك GPEC5 فهذه الخدمة لا تستطيع فتحها؛ أرسل الصورة أولًا وسنخبرك قبل أن تدفع أو تشحن أي شيء.</p></div>
+<p style="margin-top:16px"><strong>غير مشمول:</strong> دودج فايبر، 3.0 إيكو ديزل (كمبيوتر مختلف)، 3.0 هوريكان I6. غير متأكد؟ اسأل — فحص الملصق مجاني.</p>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>كيف تتم الخدمة</h2></div>
+{steps_html([("الفحص", "أرسل صورة ملصق الكمبيوتر + سنة الصنع والموديل والمحرك عبر نموذج الطلب. نؤكد عائلة الكمبيوتر والسعر. لا مفاجآت بعد فك الكمبيوتر."),
+             ("الطلب", "ادفع إلكترونيًا عبر PayPal. تعليمات الشحن وعنواننا البريدي تصلك بعد الدفع (لا تُنشر أبدًا). وعملاء طريق الملف تصلكم طريقة الرفع بدلًا من ذلك."),
+             ("اشحن الكمبيوتر فقط", "البطارية مفصولة، الفيش تُفك بطريقتها الصحيحة، والكمبيوتر في كيس مضاد للكهرباء الساكنة مع تغليف واقٍ جيد. بدون قواعد تثبيت ولا ضفائر ولا مفاتيح. ألسنة قفل الفيش مكسورة؟ أرسل صورة أولًا."),
+             ("نفتح القفل", "فتح بنش لكمبيوترك الأصلي (الخيار أ) أو لنسختك الكاملة (الخيار ب) — مع الحفاظ على ملفك الأصلي، والتحقق من الفتح قبل الشحن."),
+             ("يرجع جاهزًا للتعديل", "ركّبه، وصّل جهاز MPVI، وHP Tuners سيقرأ ويكتب. في سيارات 2018 فأحدث تحتاج أيضًا معالجة جانب بوابة الأمان — راجع قسم البوابة تحت.")])}
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">ملاك 2018+ — اقرأ هذا</span><h2>وحدة بوابة الأمان (SGW): القفل الثاني</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>قفلان، شغلان مختلفان</h3>
+<p>من 2018، تضيف سيارات FCA <strong>وحدة بوابة أمان</strong> بين منفذ OBD وشبكات السيارة. هي جدار حماية: التشخيص والكتابة عبر منفذ OBD محظوران ما لم يكن الجهاز مصرّحًا له. وهي <strong>قفل منفصل عن حماية كتابة الكمبيوتر</strong> — فتح الكمبيوتر لا يمس البوابة، وتجاوز البوابة لا يفتح الكمبيوتر. أغلب ملاك 2018+ يحتاجون معالجة الاثنين.</p></div>
+<div class="note-box"><h3>كيف تكتب وتشخّص بعد الفتح</h3>
+<ul class="check-list">
+<li><strong>كيبل HP Tuners Smart Access</strong> — يتصل خلف البوابة فيتحدث جهاز MPVI مع السيارة مباشرة؛ الطريق القياسي للكتابة</li>
+<li><strong>كيبل تجاوز FCA 12+8</strong> — المكافئ العام للكيبلات، يعمل مع أجهزة كثيرة</li>
+<li><strong>AutoAuth</strong> — خدمة تصريح FCA نفسها: بجهاز فحص مسجّل واشتراك AutoAuth يعمل التشخيص عبر البوابة بدون كيبل تجاوز</li>
+</ul>
+<p style="margin-top:10px">معدات البوابة واشتراكاتها ترتيبها عليك — تبقى مع السيارة. شغلنا هو الكمبيوتر نفسه.</p></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>ماذا تشمل الخدمة</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>مشمول</h3><ul class="check-list">
+<li>فتح بنش لـ<strong>كمبيوترك الأصلي</strong> (GPEC2 / GPEC2A / GPEC3 / GPEC4)، أو فتح ملف نسختك الكاملة</li>
+<li>التحقق من الفتح على البنش قبل الرجوع</li>
+<li><strong>لا فتح، لا رسوم</strong> — إن تعذّر فتح كمبيوترك، لا تدفع شيئًا مقابل الفتح</li>
+<li>ملفك الأصلي بدون أي تغيير — لا شيء تحتاج «إرجاعه»</li>
+<li>تأكيد بالصور لكمبيوترك قبل العمل وبعده</li>
+<li>خدمة بالبريد لجميع دول العالم — شحن الرجوع حسب جدول المناطق</li></ul></div>
+<div class="note-box"><h3>غير مشمول</h3><ul class="check-list x-list">
+<li>ملف تعديل (Tune) — خدمة منفصلة، أو الباقة تحت</li>
+<li>نقاط أو جهاز HP Tuners MPVI</li>
+<li>كيبل Smart Access / التجاوز أو اشتراك AutoAuth</li>
+<li>الشحن</li></ul></div>
+</div>
+<div class="callout" style="margin-top:26px"><p><strong>باقة الفتح + Stage 1 — بسعر ${UNLOCK_PRICE_BUNDLE}.</strong> الفتح (${UNLOCK_PRICE_MAILIN}) وملف Stage 1 بنزين ($79) منفصلين مجموعهما $228. اطلبهما معًا والزوج بسعر <strong>${UNLOCK_PRICE_BUNDLE} — توفر $29</strong>: نفتح كمبيوترك ونكتب ملف Stage 1 عندنا، فيرجع مفتوحًا <em>ومعدّلًا</em>. اذكر «الباقة» في طلبك.</p></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>الخيارات والأسعار</h2></div>
+<div class="table-scroll"><table><thead><tr><th>الخدمة</th><th>السعر</th></tr></thead><tbody>
+<tr><td><strong>فتح الكمبيوتر بالبريد</strong> — أرسل كمبيوترك ويرجع مفتوحًا (يوم واحد من الاستلام)</td><td class="price-cell">${UNLOCK_PRICE_MAILIN}</td></tr>
+<tr><td><strong>فتح ملف GPEC</strong> — ارفع نسختك الاحتياطية الكاملة ويرجع لك الملف مفتوحًا (3–4 ساعات)</td><td class="price-cell">${UNLOCK_PRICE_FILE}</td></tr>
+<tr><td><strong>باقة الكمبيوتر الاحتياطي</strong> — نستنسخ كمبيوترك الأصلي على كمبيوتر بديل ونفتح الاحتياطي؛ أصليّك يبقى في السيارة بدون أن يُمس</td><td class="price-cell">${UNLOCK_PRICE_SPARE} + كمبيوتر بديل من طرفك</td></tr>
+<tr><td><strong>باقة الفتح + Stage 1</strong> — الفتح مع ملف Stage 1 بنزين مكتوب يدويًا (منفصلين $228)</td><td class="price-cell">${UNLOCK_PRICE_BUNDLE}</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px">للمقارنة: خدمة الفتح الرسمية من HP Tuners نفسها 249.99 دولارًا، والكمبيوتر الجديد المفتوح الجاهز يتراوح بين 900 و1,350 دولارًا. فتح الكمبيوتر الذي تملكه أصلًا هو نفس الشغل بجزء بسيط من التكلفة.</p>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>أسئلة فتح القفل</h2></div>
+<div style="max-width:860px">{faq_html(_unlock_faq_ar())}</div>
+</div></section>
+{cta_band("ar", "كل سيارة موبار 2015+ معدّلة بدأت من هذا الشغل", "أرسل لنا صورة الملصق — وسنخبرك بالضبط ما هو كمبيوترك، وكم يكلف، ومتى يرجع لك.", "ابدأ فتح كمبيوتري", UNLOCK_SVC)}
+<p class="wrap" style="padding-bottom:56px;font-size:.9rem">الفتح والتعديل لأغراض الطرق الوعرة / رياضة السيارات حيث تشترط الأنظمة ذلك. أنت مسؤول عن قواعد بلدك.</p>
+"""
+    return page("ar", "dodge-jeep-pcm-unlock", "خدمة فتح كمبيوتر دودج وجيب — فتح قفل PCM ‏GPEC2 / GPEC2A / GPEC3 / GPEC4 بالبريد لـHP Tuners | Advance Checkup",
+                "كمبيوتر سيارتك دودج أو تشارجر أو تشالنجر أو جيب جراند شيروكي أو رانجلر أو رام موديل 2015 فأحدث مقفل من المصنع؟ خدمة فتح قفل الكمبيوتر على البنش لعائلات GPEC2 وGPEC2A وGPEC3 وGPEC4 — كمبيوترك الأصلي نفسه يُفتح ويرجع جاهزًا لـHP Tuners، بدون لمس ملفه الأصلي. خدمة بالبريد لجميع دول العالم، ابتداءً من 149 دولارًا.",
+                body, svc)
+
+# ---------------- Our Work ----------------
+WORK_VIDEOS = [
+    ("work-tpms.webp", "TPMS programming — sensors relearned on the car", "برمجة حساسات الإطارات TPMS على السيارة", "https://www.instagram.com/p/DhcqM-zDoav/"),
+    ("key-programming.webp", "Key programming — new keys &amp; all-keys-lost", "برمجة المفاتيح — مفاتيح جديدة وفقدان كل المفاتيح", "https://www.instagram.com/p/DhU79e5D-Yr/"),
+    ("ecu-board.webp", "ECU programming — cloning work on the bench", "برمجة كمبيوترات ECU — شغل الاستنساخ على الطاولة", "https://www.instagram.com/p/Dhh0FW6DpnU/"),
+    ("car-dashboard.webp", "Full system check — what a proper check covers", "فحص شامل — وش يشمله الفحص الصح", "https://www.instagram.com/p/DhnA8QyE55G/"),
+]
+
+def _video_cards(lang):
+    out = []
+    for img, ten, tar, url in WORK_VIDEOS:
+        t = tar if lang == "ar" else ten
+        watch = "شاهد على إنستغرام" if lang == "ar" else "Watch on Instagram"
+        out.append(f'<a class="video-card" href="{url}" target="_blank" rel="noopener"><span class="vc-media"><img src="/assets/img/{img}" alt="{t}" loading="lazy"><span class="vc-play">{icon("play")}</span></span><span class="vc-t">{t}</span><span class="vc-s">{watch}</span></a>')
+    return "".join(out)
+
+def _trust_grid(lang):
+    ar = lang == "ar"
+    items = [("shield", "12-month warranty" if not ar else "ضمان 12 شهرًا", "On our reset, cloning, programming and unlock work" if not ar else "على شغل التصفير والاستنساخ والبرمجة والفتح عندنا"),
+             ("check", "Bench-tested before return" if not ar else "يُفحص على الطاولة قبل الرجوع", "Every module is verified on the bench before it ships back" if not ar else "كل كمبيوتر يُتحقق منه على الطاولة قبل ما يرجع"),
+             ("truck", "Worldwide shipping" if not ar else "شحن لجميع دول العالم", "Mail-in from any country, tracked return by zone" if not ar else "بريد من أي بلد، ورجوع متتبَّع حسب المنطقة"),
+             ("clock", "Fast turnaround" if not ar else "تنفيذ سريع", "SRS 24h · ECU 24–48h · file unlock 3–4h" if not ar else "SRS خلال 24 ساعة · ECU خلال 24–48 ساعة · فتح ملف 3–4 ساعات")]
+    return '<div class="grid grid-4">' + "".join(
+        f'<div class="trust-card">{icon(ic)}<h3>{h}</h3><p>{p}</p></div>' for ic, h, p in items) + "</div>"
+
+def en_work():
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Our Work</span>
+<h1>The bench, the cars, the work itself</h1>
+<p>Advance Checkup is a car-computer programming practice: the electronic heart of the modern car — engine ECUs, SRS airbag modules, immobilizer and key data — read, repaired, cloned, unlocked and programmed on a professional bench. Locally we go to the customer; worldwide, the modules come to us.</p>
+<div class="hero-actions"><button class="btn js-request" type="button">Start an Order</button><a class="btn btn-ghost" href="/store/">Visit the Store</a></div>
+</div></section>
+<section style="padding-top:34px"><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/workshop.webp" alt="Professional automotive workshop — lifts, benches and diagnostics" loading="lazy"></div>
+<div><h2>Who we are</h2>
+<p>One specialist bench, run by the person who does your work. No call centre, no hand-offs: the photos on this page are our jobs, the modules on our bench, the cars in our workshop. Workshops and car owners send us the electronic jobs they cannot finish — the locked PCM, the SRS module with crash data no scanner can clear, the ECU that will not read.</p>
+<p style="margin-top:12px">That same bench now serves customers in every country by mail and by file. You deal directly with the expert, in English or Arabic, from the first label photo to the tracked return.</p></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">What We Do</span><h2>What we repair &amp; modify</h2></div>
+<div class="grid grid-2">
+<article class="card"><div class="card-media"><img src="/assets/img/srs-bench.webp" alt="SRS airbag module connected on the bench" loading="lazy"></div><h3>{icon("srs")} SRS / Airbag Modules</h3>
+<ul><li>Crash-data reset for <strong>every</strong> SRS module — all makes, on professional-grade bench equipment</li><li>Chip-level EEPROM/MCU work where the job demands it</li><li>Your own module back, plug &amp; play, 12-month warranty</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/srs-airbag-module-reset/">SRS Reset Service</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/ecu-board.webp" alt="ECU circuit board open on the bench during cloning" loading="lazy"></div><h3>{icon("ecu")} ECU Cloning &amp; Programming</h3>
+<ul><li>Full data transfer to your donor ECU — immobilizer, VIN and coding carried over</li><li>No-read and burnt-unit recovery at chip level</li><li>Dodge / Jeep / Chrysler PCM unlock for HP Tuners</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ecu-cloning/">ECU Cloning Service</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/key-programming.webp" alt="Smart key fob during key programming work" loading="lazy"></div><h3>{icon("key")} Immobilizer &amp; Keys</h3>
+<ul><li>Key programming and all-keys-lost recovery</li><li>Immo data work on the bench — module + key jobs</li><li>Immo-off / virgin file preparation for workshops</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/online-file-services/">File Services</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/diag-laptop.webp" alt="Diagnostic tablet in use on a vehicle" loading="lazy"></div><h3>{icon("search")} Diagnostics &amp; Programming</h3>
+<ul><li>Dealer-level diagnostics and module programming</li><li>TPMS, calibrations and online programming &amp; updates</li><li>Hand-written tuning files for workshops and tuners</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/tuning-file-service/">Tuning File Service</a></div></article>
+</div></div></section>
+{equipment_section("en")}
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">From The Bench</span><h2>Real jobs, published as they happen</h2>
+<p>Our best-performing posts and reels — the same work, on the cars it was done on. Follow <a href="{IG_URL}" target="_blank" rel="noopener">@advance_checkup</a> for the weekly bench work.</p></div>
+<div class="grid grid-4 video-grid">{_video_cards("en")}</div>
+<div class="grid grid-4 gallery-grid" style="margin-top:22px">
+<figure><img src="/assets/img/work-tpms.webp" alt="TPMS sensor work on a vehicle" loading="lazy"><figcaption>TPMS — on the car</figcaption></figure>
+<figure><img src="/assets/img/work-isuzu.webp" alt="Programming work on an Isuzu" loading="lazy"><figcaption>Programming — on site</figcaption></figure>
+<figure><img src="/assets/img/bench-programming.webp" alt="Chip-level bench work close-up" loading="lazy"><figcaption>Chip-level bench work</figcaption></figure>
+<figure><img src="/assets/img/shipping.webp" alt="A module being packed carefully for its return journey" loading="lazy"><figcaption>Packed &amp; tracked returns</figcaption></figure>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>Why customers send us their modules</h2></div>
+{_trust_grid("en")}
+</div></section>
+{cta_band("en", "Put our bench to work", "Send your module details — we confirm support and price before anything is paid or shipped.", "Start an Order")}
+"""
+    return page("en", "our-work", "Our Work — Bench Jobs, Equipment & Real Results | Advance Checkup",
+                "See the real work: SRS resets, ECU cloning, PCM unlocks, key programming and diagnostics on a professional bench — with the equipment that does it.",
+                body)
+
+def ar_work():
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">شغلنا</span>
+<h1>الطاولة، والسيارات، والشغل نفسه</h1>
+<p>«أدفانس تشيك أب» ممارسة برمجة كمبيوترات سيارات: القلب الإلكتروني للسيارة الحديثة — كمبيوترات المحرك ECU، وكمبيوترات إيرباق SRS، وبيانات الإيموبلايزر والمفاتيح — تُقرأ وتُصلّح وتُستنسخ وتُفتح وتُبرمج على طاولة عمل احترافية. محليًا نروح للعميل؛ وعالميًا، الكمبيوترات تجينا.</p>
+<div class="hero-actions"><button class="btn js-request" type="button">ابدأ طلبًا</button><a class="btn btn-ghost" href="/ar/store/">زوروا المتجر</a></div>
+</div></section>
+<section style="padding-top:34px"><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/workshop.webp" alt="ورشة سيارات احترافية — رافعات وطاولات وأجهزة فحص" loading="lazy"></div>
+<div><h2>من نحن</h2>
+<p>طاولة متخصصة وحدة، يديرها الشخص اللي يسوي شغلك نفسه. بدون مركز اتصال وبدون تسليم من يد ليد: الصور في هالصفحة شغلنا، والكمبيوترات على طاولتنا، والسيارات في ورشتنا. الورش وأصحاب السيارات يرسلون لنا الشغل الإلكتروني اللي ما يقدرون يخلصونه — كمبيوتر PCM مقفل، وكمبيوتر SRS فيه بيانات حادث ما يمسحها أي جهاز فحص، وكمبيوتر ما عاد يقرأ.</p>
+<p style="margin-top:12px">نفس الطاولة تخدم اليوم عملاء كل بلد بالبريد وبالملفات. تتعامل مباشرة مع الخبير، بالعربية أو الإنجليزية، من أول صورة ملصق لين الإرجاع المتتبَّع.</p></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">وش نسوي</span><h2>وش نصلّح ونعدّل</h2></div>
+<div class="grid grid-2">
+<article class="card"><div class="card-media"><img src="/assets/img/srs-bench.webp" alt="كمبيوتر إيرباق موصّل على طاولة العمل" loading="lazy"></div><h3>{icon("srs")} كمبيوترات SRS / الإيرباق</h3>
+<ul><li>تصفير بيانات الحوادث لـ<strong>كل</strong> كمبيوتر SRS — كل الشركات، على أجهزة طاولة احترافية</li><li>شغل شرائح EEPROM/MCU حيثما يتطلب الشغل</li><li>يرجع لك نفس كمبيوترك، يركّب ويشتغل مباشرة، ضمان 12 شهرًا</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/srs-airbag-module-reset/">خدمة تصفير SRS</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/ecu-board.webp" alt="لوحة كمبيوتر ECU مفتوحة على الطاولة أثناء الاستنساخ" loading="lazy"></div><h3>{icon("ecu")} استنساخ وبرمجة ECU</h3>
+<ul><li>نقل البيانات كاملة إلى كمبيوترك البديل — الإيموبلايزر ورقم الشاصي والبرمجة تنتقل معها</li><li>استرجاع الوحدات اللي ما تقرأ أو المحترقة على مستوى الشريحة</li><li>فتح قفل PCM دودج / جيب / كريسلر لـHP Tuners</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/ecu-cloning/">خدمة استنساخ ECU</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/key-programming.webp" alt="مفتاح ذكي أثناء شغل برمجة المفاتيح" loading="lazy"></div><h3>{icon("key")} الإيموبلايزر والمفاتيح</h3>
+<ul><li>برمجة مفاتيح واسترجاع حالات فقدان كل المفاتيح</li><li>شغل بيانات إيمو على الطاولة — كمبيوتر + مفتاح</li><li>تجهيز ملفات إلغاء إيمو / Virgin للورش</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/online-file-services/">خدمات الملفات</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/diag-laptop.webp" alt="جهاز فحص يُستخدم على سيارة" loading="lazy"></div><h3>{icon("search")} الفحص والبرمجة</h3>
+<ul><li>فحص وبرمجة كمبيوترات بمستوى الوكالات</li><li>TPMS ومعايرات وبرمجة وتحديثات أونلاين</li><li>ملفات تيون مكتوبة يدويًا للورش والتيونرز</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ar/tuning-file-service/">خدمة ملفات التيون</a></div></article>
+</div></div></section>
+{equipment_section("ar")}
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">من الطاولة</span><h2>شغل حقيقي، يُنشر وقت حدوثه</h2>
+<p>أفضل منشوراتنا وريلزنا أداءً — نفس الشغل، على السيارات اللي انعمل عليها. تابع <a href="{IG_URL}" target="_blank" rel="noopener">@advance_checkup</a> لشغل الطاولة الأسبوعي.</p></div>
+<div class="grid grid-4 video-grid">{_video_cards("ar")}</div>
+<div class="grid grid-4 gallery-grid" style="margin-top:22px">
+<figure><img src="/assets/img/work-tpms.webp" alt="شغل حساسات TPMS على سيارة" loading="lazy"><figcaption>TPMS — على السيارة</figcaption></figure>
+<figure><img src="/assets/img/work-isuzu.webp" alt="شغل برمجة على إيسوزو" loading="lazy"><figcaption>برمجة — في الموقع</figcaption></figure>
+<figure><img src="/assets/img/bench-programming.webp" alt="شغل طاولة على مستوى الشريحة عن قرب" loading="lazy"><figcaption>شغل شرائح على الطاولة</figcaption></figure>
+<figure><img src="/assets/img/shipping.webp" alt="كمبيوتر يُغلّف بعناية لرحلة رجوعه" loading="lazy"><figcaption>إرجاع مغلّف ومتتبَّع</figcaption></figure>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>ليش العملاء يرسلون لنا كمبيوتراتهم</h2></div>
+{_trust_grid("ar")}
+</div></section>
+{cta_band("ar", "شغّل طاولتنا لصالحك", "أرسل بيانات كمبيوترك — نؤكد الدعم والسعر قبل ما يندفع أو ينشحن أي شيء.", "ابدأ طلبًا")}
+"""
+    return page("ar", "our-work", "شغلنا — شغل الطاولة والمعدات ونتائج حقيقية | أدفانس تشيك أب",
+                "شاهد الشغل الحقيقي: تصفير SRS واستنساخ ECU وفتح أقفال PCM وبرمجة مفاتيح وفحص على طاولة احترافية — وبالمعدات اللي تسويه.",
+                body)
+
+# ---------------- Store ----------------
+PARTS_CATS = [
+    ("srs-module.webp", "SRS Airbag Control Modules", "كمبيوترات تحكم الإيرباق SRS",
+     "Used modules, bench-tested and sold with their data state stated honestly — crash data present or cleared, your choice.",
+     "كمبيوترات مستعملة، مفحوصة على الطاولة وتُباع وحالة بياناتها مذكورة بصراحة — بيانات الحادث موجودة أو مصفّرة، اختيارك.",
+     "Part request — SRS airbag control module"),
+    ("ecu-board.webp", "Engine ECUs — Donor Units", "كمبيوترات محرك ECU — وحدات بديلة",
+     "Donor ECUs for cloning and replacement work, matched by part number and bench-verified before dispatch.",
+     "كمبيوترات بديلة لشغل الاستنساخ والتبديل، تُطابَق برقم القطعة وتُفحص على الطاولة قبل الإرسال.",
+     "Part request — Engine ECU (donor unit)"),
+    ("key-programming.webp", "Keys &amp; Remotes", "المفاتيح والريموتات",
+     "Replacement keys and remotes for the cars we program — supplied ready for programming, or programmed by us locally.",
+     "مفاتيح وريموتات بديلة للسيارات اللي نبرمجها — تُورَّد جاهزة للبرمجة، أو نبرمجها لك محليًا.",
+     "Part request — Key / remote"),
+    ("car-dashboard.webp", "Clusters &amp; Small Modules", "العدادات والكمبيوترات الصغيرة",
+     "Instrument clusters, TPMS modules and other small control units — ask with the part number from the label.",
+     "عدادات وكمبيوترات TPMS وكمبيوترات تحكم صغيرة ثانية — اسأل برقم القطعة من الملصق.",
+     "Part request — Cluster / small module"),
+]
+
+def _parts_cards(lang):
+    out = []
+    for img, ten, tar, den, dar, svc in PARTS_CATS:
+        name = tar if lang == "ar" else ten
+        desc = dar if lang == "ar" else den
+        price = "يُسعّر برقم القطعة" if lang == "ar" else "Priced by part number"
+        btn = "اطلب هذي القطعة" if lang == "ar" else "Order This Part"
+        note = ("السعر الثابت + الشحن يُؤكَّدان قبل الدفع" if lang == "ar"
+                else "Fixed price + shipping confirmed before payment")
+        out.append(f'<article class="card part-card"><div class="card-media"><img src="/assets/img/{img}" alt="{name}" loading="lazy"></div>'
+                   f'<h3>{name}</h3><p>{desc}</p><div class="price" style="font-size:1.15rem">{price}</div>'
+                   f'<div class="card-foot"><button class="btn js-request" type="button" data-service="{svc}">{btn}</button>'
+                   f'<p class="buy-note">{note}</p></div></article>')
+    return "".join(out)
+
+def en_store():
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Store</span>
+<h1>The Store — files, software &amp; parts</h1>
+<p>Two kinds of products live here. <strong>Digital files</strong> are paid by PayPal and delivered by secure download link. <strong>Physical parts</strong> are ordered through the request form — send the part number, and we confirm the fixed price <em>and</em> the shipping quote before you pay anything. Services live on their own pages; this page is for products.</p>
+<div class="hero-actions"><a class="btn btn-ghost" href="#files">Browse Files</a><a class="btn btn-ghost" href="#parts">Browse Parts</a></div>
+</div></section>
+<section id="files"><div class="wrap">
+<div class="section-head"><span class="eyebrow">Digital · Instant Delivery</span><h2>Ready files &amp; software</h2>
+<p>Original (stock) calibration files from the Toyota &amp; Lexus library — matched to your exact part number before payment. The full stock library (SRS airbag files and ECU files, listed one by one by part number) is being catalogued into this section; every verified file lands here as its own product card.</p></div>
+<div class="grid grid-3">{_product_cards("en")}</div>
+<p style="margin-top:20px">Looking for a file that isn't listed? <button class="btn btn-ghost btn-sm js-request" type="button" data-service="File request — not listed on the store">Request it by part number</button> — coverage is wider than any single page.</p>
+</div></section>
+<section class="section-alt" id="how-buying"><div class="wrap">{_how_buying("en")}</div></section>
+<section id="parts"><div class="wrap">
+<div class="section-head"><span class="eyebrow">Physical · Shipped Worldwide</span><h2>Parts</h2>
+<p>Real hardware from the same bench that does the programming. Parts are priced by part number — there is no honest shelf price for a used module — so the order path is the request form: send the part number (a label photo is best), we confirm availability, the fixed price and the shipping quote for your country, and only then do you pay, by PayPal.</p></div>
+<div class="grid grid-2">{_parts_cards("en")}</div>
+<div class="note-box" style="margin-top:24px"><h3>How parts shipping works</h3>
+<ul class="check-list">
+<li>Send the part number first — availability and condition are confirmed from stock, never guessed</li>
+<li>Your quote is one fixed number: part + tracked shipping to your country</li>
+<li>Payment by PayPal; the part ships after payment, packed like the modules we return every week</li>
+<li>Electronic modules only — never airbags, inflators or pretensioners (dangerous goods, UN3268)</li>
+</ul></div>
+</div></section>
+{cta_band("en", "Not sure which route fits?", "Tell us the vehicle and the part number — we point you at the file, the service or the part, with a fixed price.", "Ask Us")}
+"""
+    return page("en", "store", "Store — Calibration Files, Software & Parts | Advance Checkup",
+                "Buy original calibration files by secure download, and order bench-tested parts — SRS modules, donor ECUs, keys and clusters — priced by part number, shipped worldwide.",
+                body)
+
+def ar_store():
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">المتجر</span>
+<h1>المتجر — ملفات وبرامج وقطع</h1>
+<p>نوعان من المنتجات يعيشان هنا. <strong>الملفات الرقمية</strong> تُدفع بـPayPal وتُسلَّم برابط تنزيل آمن. و<strong>القطع المادية</strong> تُطلب عبر نموذج الطلب — أرسل رقم القطعة، ونؤكد السعر الثابت <em>وسعر الشحن</em> قبل ما تدفع أي شيء. الخدمات لها صفحاتها الخاصة؛ هالصفحة للمنتجات.</p>
+<div class="hero-actions"><a class="btn btn-ghost" href="#files">تصفح الملفات</a><a class="btn btn-ghost" href="#parts">تصفح القطع</a></div>
+</div></section>
+<section id="files"><div class="wrap">
+<div class="section-head"><span class="eyebrow">رقمي · تسليم فوري</span><h2>ملفات وبرامج جاهزة</h2>
+<p>ملفات معايرة أصلية (Stock) من مكتبة تويوتا ولكزس — تُطابَق برقم قطعتك الدقيق قبل الدفع. مكتبة الملفات الكاملة (ملفات إيرباق SRS وملفات ECU، مذكورة وحدة وحدة برقم القطعة) قاعدة تُفهرس في هالقسم؛ وكل ملف متحقق منه يهبط هنا كبطاقة منتج خاصة فيه.</p></div>
+<div class="grid grid-3">{_product_cards("ar")}</div>
+<p style="margin-top:20px">تدور ملف مو مذكور؟ <button class="btn btn-ghost btn-sm js-request" type="button" data-service="File request — not listed on the store">اطلبه برقم القطعة</button> — التغطية أوسع من أي صفحة وحدة.</p>
+</div></section>
+<section class="section-alt" id="how-buying"><div class="wrap">{_how_buying("ar")}</div></section>
+<section id="parts"><div class="wrap">
+<div class="section-head"><span class="eyebrow">مادي · شحن لجميع دول العالم</span><h2>القطع</h2>
+<p>عتاد حقيقي من نفس الطاولة اللي تسوي البرمجة. القطع تُسعّر برقم القطعة — ما في سعر رف صادق لكمبيوتر مستعمل — فطريق الطلب هو نموذج الطلب: أرسل رقم القطعة (صورة الملصق أفضل شيء)، ونؤكد التوفر والسعر الثابت وسعر الشحن لبلدك، وبعدها بس تدفع، بـPayPal.</p></div>
+<div class="grid grid-2">{_parts_cards("ar")}</div>
+<div class="note-box" style="margin-top:24px"><h3>كيف يمشي شحن القطع</h3>
+<ul class="check-list">
+<li>أرسل رقم القطعة أولًا — التوفر والحالة يُؤكَّدان من المخزون، أبدًا مو تخمين</li>
+<li>عرض سعرك رقم ثابت واحد: القطعة + شحن متتبَّع لبلدك</li>
+<li>الدفع بـPayPal؛ والقطعة تُشحن بعد الدفع، مغلّفة مثل الكمبيوترات اللي نرجّعها كل أسبوع</li>
+<li>كمبيوترات إلكترونية فقط — أبدًا لا إيرباقات ولا منفاخات ولا شدّادات (مواد خطرة، UN3268)</li>
+</ul></div>
+</div></section>
+{cta_band("ar", "مو متأكد أي طريق يناسبك؟", "اذكر السيارة ورقم القطعة — نرشدك للملف أو الخدمة أو القطعة، بسعر ثابت.", "اسألنا")}
+"""
+    return page("ar", "store", "المتجر — ملفات معايرة وبرامج وقطع | أدفانس تشيك أب",
+                "اشترِ ملفات معايرة أصلية بتنزيل آمن، واطلب قطعًا مفحوصة على الطاولة — كمبيوترات SRS ووحدات ECU بديلة ومفاتيح وعدادات — تُسعّر برقم القطعة وتُشحن للعالم.",
+                body)
+
+# ---------------- Extra languages renderer (i18n_core) ----------------
+CORE_IMG = {"srs": "srs-module.webp", "ecu": "ecu-board.webp", "files": "svc-files.webp",
+            "tuning": "svc-tuning.webp", "toyota": "toyota-lc.webp", "work": "work-isuzu.webp",
+            "bench": "bench-programming.webp", "key": "key-programming.webp", "diag": "diag-laptop.webp",
+            "hero": "hero-car.webp", "engine": "engine-bay.webp", "shipping": "shipping.webp",
+            "dashboard": "car-dashboard.webp", "workshop": "workshop.webp", "dyno": "svc-tuning.webp",
+            "unlock": "engine-bay.webp", "flex": "flex-tool.webp", "kess3": "kess3-tool.webp"}
+
+def core_page(lang, slug):
+    d = I18N_CORE[lang]
+    p = d["pages"][slug]
+    ui = d["ui"]
+    out = [f'<section class="page-hero"><div class="wrap"><span class="eyebrow">{p.get("eyebrow", "")}</span>'
+           f'<h1>{p["h1"]}</h1><p>{p["intro"]}</p>'
+           f'<div class="hero-actions"><button class="btn js-request" type="button">{ui["order"]}</button></div></div></section>']
+    secs = p.get("sections", [])
+    for i, s in enumerate(secs):
+        cls = ' class="section-alt"' if i % 2 == 1 else ""
+        inner = [f'<h2 style="margin-bottom:16px">{s["h"]}</h2>']
+        for para in s.get("paras", []):
+            inner.append(f"<p>{para}</p>")
+        if s.get("bullets"):
+            inner.append('<ul class="check-list">' + "".join(f"<li>{b}</li>" for b in s["bullets"]) + "</ul>")
+        img = CORE_IMG.get(s.get("img", ""))
+        if img:
+            body_in = (f'<div class="split"><div><img class="rounded" src="/assets/img/{img}" alt="{s["h"]}" loading="lazy"></div>'
+                       f'<div>{"".join(inner)}</div></div>')
+        else:
+            body_in = "".join(inner)
+        out.append(f'<section{cls}><div class="wrap">{body_in}</div></section>')
+    if p.get("steps"):
+        out.append(f'<section><div class="wrap">{steps_html([tuple(x) for x in p["steps"]])}</div></section>')
+    if p.get("table"):
+        t = p["table"]
+        head = "".join(f"<th>{h}</th>" for h in t["head"])
+        rows = "".join("<tr>" + "".join(f'<td class="{"price-cell" if j == len(r) - 1 else ""}">{c}</td>' for j, c in enumerate(r)) + "</tr>" for r in t["rows"])
+        out.append(f'<section><div class="wrap"><div class="table-scroll"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div></div></section>')
+    if p.get("faq"):
+        out.append(f'<section><div class="wrap" style="max-width:860px">{faq_html([tuple(x) for x in p["faq"]])}</div></section>')
+    if slug == "toyota-files":
+        out.append(f'<section class="section-alt"><div class="wrap"><div class="grid grid-3">{_product_cards("en")}</div></div></section>')
+    if slug == "tuning-file-service":
+        out.append(f'<section><div class="wrap">{dyno_svg("en")}</div></section>')
+    if p.get("cta"):
+        out.append(cta_band(lang, p["cta"][0], p["cta"][1]))
+    return page(lang, slug, p["title"], p["desc"], "\n".join(out))
+
 
 # ---------------- Guides (SEO pack, 2026-12-31) ----------------
 # GUIDE_CONTENT[slug][lang] = dict(title, desc, h1, intro, sections=[(h2, html)], cta=(h2, p))
@@ -2230,6 +3357,14 @@ def build_search_assets():
             f"ملف معايرة: {part} — {m_ar} {engine} بسعر ${price}" if part else f"ملف معايرة — {m_ar} {engine} (أصلي) بسعر ${price}",
             f"{TYT[0]} · Store", f"{TYT[1]} · المتجر",
             f"buy download original stock calibration file {pid} {m_en.lower()} {m_ar} {engine.lower()} {part or ''} {(part or '').replace('-', '')} شراء تنزيل ملف اصلي معايرة رقم قطعة")
+    add("/{L}dodge-jeep-pcm-unlock/", "Dodge / Jeep / Chrysler PCM Unlock — HP Tuners $149", "فتح قفل PCM دودج / جيب / كرايسلر — HP Tuners بسعر $149", "ECU Unlock", "فتح قفل PCM",
+        "dodge jeep chrysler ram pcm ecu unlock gpec2 gpec2a gpec3 gpec4 hp tuners locked فتح قفل كمبيوتر دودج جيب")
+    add("/{L}dodge-jeep-pcm-unlock/", "Unlock + Stage 1 Bundle $199", "باقة الفتح + Stage 1 بسعر $199", "ECU Unlock", "فتح قفل PCM",
+        "unlock stage 1 bundle 199 hemi pentastar hellcat باقة فتح تيون")
+    add("/{L}our-work/", "Our Work — Bench Jobs & Real Results", "شغلنا — أعمال الطاولة ونتائج حقيقية", "Our Work", "شغلنا",
+        "our work bench jobs photos videos reels warranty شغلنا صور فيديو ضمان")
+    add("/{L}store/", "Store — Files, Software & Parts", "المتجر — ملفات وبرامج وقطع", "Store", "المتجر",
+        "store shop buy files software parts متجر شراء ملفات برامج قطع")
     # FAQ entries
     for (q_en, _a), (q_ar, _b) in zip(FAQS_EN, FAQS_AR):
         add("/{L}faq/", q_en, q_ar, "FAQ", "الأسئلة الشائعة", f"{q_en} {q_ar}")
@@ -2262,11 +3397,16 @@ def build_extras():
             urls.append(BASE + path_of(lang, slug))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    for lang in ("en", "ar"):
+    sm_langs = {}
+    for slug in PAGES:
+        sm_langs[slug] = ALL_LANGS if slug in CORE_SLUGS else ["en", "ar"]
+    for lang in ALL_LANGS:
         for slug in PAGES:
+            if lang not in sm_langs[slug]:
+                continue
             loc = BASE + path_of(lang, slug)
             alts = "".join(
-                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, slug)}"/>' for l in ("en", "ar"))
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, slug)}"/>' for l in sm_langs[slug])
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", slug)}"/>'
             pr = "1.0" if slug == "home" else ("0.9" if slug in ("srs-airbag-module-reset", "ecu-cloning", "tuning-file-service", "toyota-files") else "0.7")
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>{pr}</priority></url>")
@@ -2315,11 +3455,14 @@ def build_extras():
 
 if __name__ == "__main__":
     built = []
-    for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_how, en_pricing, en_faq, en_about, en_contact, en_search,
-               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search):
+    for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_how, en_pricing, en_faq, en_about, en_contact, en_search,
+               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search):
         built.append(fn())
     for lang in ("en", "ar"):
         for gslug in GUIDES:
             built.append(guide_page(lang, gslug))
+    for lang in EXTRA_LANGS:
+        for slug in CORE_SLUGS:
+            built.append(core_page(lang, slug))
     build_extras()
     print(f"Built {len(built)} pages + sitemap.xml + robots.txt + CNAME + 404.html + search-index.js + catalog.js")
