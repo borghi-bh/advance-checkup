@@ -355,7 +355,7 @@ def footer(lang):
     credits = ('<div class="footer-credits">Photos: dyno test cell © Marek Ślusarczyk (CC BY 3.0) · '
                'Land Cruiser 300 © TTTNIS (CC0) · Hilux © RL GNZLZ (CC BY-SA 2.0) · '
                'Camry &amp; Charger © Alexander-93 (CC BY-SA 4.0) · Lexus RX &amp; Wrangler © Ethan Llamas (CC BY-SA 4.0) · '
-               'Challenger © Ermell (CC BY-SA 4.0) · Grand Cherokee © Damian B Oh (CC BY-SA 4.0) · PCM module © Mgiardina09 (CC BY-SA 3.0) · Deployed airbags © dpc (CC BY-SA 3.0) — via Wikimedia Commons; others Pexels.</div>')
+               'Challenger © Ermell (CC BY-SA 4.0) · Grand Cherokee © Damian B Oh (CC BY-SA 4.0) · Deployed airbags © dpc (CC BY-SA 3.0) — via Wikimedia Commons; others Pexels.</div>')
     return f"""<footer class="site-footer"><div class="wrap">
 <div class="footer-grid">
 <div><div class="footer-brand"><img src="/assets/img/logo.png" alt="Advance Checkup" width="64" height="64"><strong>Advance Checkup</strong></div><p>{s['foot_blurb']}</p>{social_links(lang)}</div>
@@ -775,7 +775,7 @@ def en_home():
 <div class="price">$59+ <small>Stage 1 from $59</small></div>
 <ul><li>Hand-written files — never a database bot</li><li>Stage 1 &amp; 2, TCU tunes, DTC-off and solution files</li><li>Checksum included · most files within 2 working hours</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/tuning-file-service/">Tuning Details &amp; Calculator</a></div></article>
-<article class="card"><div class="card-media"><img src="/assets/img/pcm-module.webp" alt="Powertrain control module (PCM) — the module Dodge and Jeep PCM unlock work is done on" loading="lazy"></div><span class="tag">Mail-In · Dodge / Jeep / Chrysler</span><h3>PCM Unlock — Dodge, Jeep &amp; Chrysler</h3>
+<article class="card"><div class="card-media"><img src="/assets/img/engine-bay.webp" alt="Performance engine bay — Dodge and Jeep PCM unlock work" loading="lazy"></div><span class="tag">Mail-In · Dodge / Jeep / Chrysler</span><h3>PCM Unlock — Dodge, Jeep &amp; Chrysler</h3>
 <div class="price">$149 <small>GPEC2 / 2A / 3 / 4</small></div>
 <ul><li>2015+ Mopar PCMs are factory-locked — we remove the lock on the bench</li><li>Your own PCM, stock calibration untouched, ready for HP Tuners</li><li>Or send a full backup file — unlocked file back within 3–4 hours</li></ul>
 <div class="card-foot"><a class="btn btn-ghost btn-sm" href="/dodge-jeep-pcm-unlock/">PCM Unlock Details</a></div></article>
@@ -2330,7 +2330,7 @@ def en_unlock():
 <div class="hero-actions"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — mail-in unlock">Unlock My PCM — ${UNLOCK_PRICE_MAILIN}</button><button class="btn btn-ghost js-request" type="button" data-service="{UNLOCK_SVC} — free label check">Check My PCM — Free Label Check</button></div>
 </div></section>
 <section style="padding-top:34px"><div class="wrap"><div class="split">
-<div><img class="rounded" src="/assets/img/pcm-module.webp" alt="A powertrain control module (PCM) — the finned aluminium engine computer this service unlocks on the bench" loading="lazy"><p style="margin-top:10px;font-size:.9rem;color:var(--muted)">The PCM itself — the finned aluminium module from the engine bay. We unlock <strong>your</strong> unit: Continental GPEC2 · GPEC2A · GPEC3 · GPEC4.</p></div>
+<div><img class="rounded" src="/assets/img/car-challenger.webp" alt="Dodge Challenger — one of the cars whose locked Continental GPEC PCM this service unlocks" loading="lazy"><p style="margin-top:10px;font-size:.9rem;color:var(--muted)">Cars like this 2015+ Challenger carry the locked Continental GPEC PCM under the hood — and that PCM is the unit we unlock: <strong>GPEC2 · GPEC2A · GPEC3 · GPEC4</strong>.</p></div>
 <div><h2>What an unlock is — and what it isn't</h2>
 <p>An unlock is not a tune. It adds no power and changes nothing about how your car runs. What it does is remove the factory write-protection on the Continental GPEC controller so <strong>HP Tuners</strong> can finally read and write it like an older PCM.</p>
 <p style="margin-top:12px">Think of it as the door, not the room: your tuner still builds the calibration, licenses the vehicle (HP Tuners credits are separate) and writes the file. We open the door — properly, on the bench, with your original file backed up first.</p>
@@ -2343,7 +2343,7 @@ def en_unlock():
 </div></div></section>
 <section style="padding-top:6px"><div class="wrap">
 <div class="section-head"><span class="eyebrow">Covered Models</span><h2>The cars this unlock is for</h2>
-<p>If your car is one of these, its PCM is the locked Continental GPEC above — and this is the service that opens it. Full coverage list with engines in the table further down.</p></div>
+<p>If your car is one of these, its PCM is a locked Continental GPEC — and this is the service that opens it. Full coverage list with engines in the table further down.</p></div>
 <div class="grid grid-4 gallery-grid">
 <figure><img src="/assets/img/car-challenger.webp" alt="Dodge Challenger — covered by the PCM unlock service" loading="lazy"><figcaption>Dodge Challenger · 2015+</figcaption></figure>
 <figure><img src="/assets/img/car-charger.webp" alt="Dodge Charger SRT — covered by the PCM unlock service" loading="lazy"><figcaption>Dodge Charger · 2015+</figcaption></figure>
@@ -2447,7 +2447,7 @@ def ar_unlock():
 <div class="hero-actions"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — mail-in unlock">افتح كمبيوتري — ${UNLOCK_PRICE_MAILIN}</button><button class="btn btn-ghost js-request" type="button" data-service="{UNLOCK_SVC} — free label check">افحص كمبيوتري مجانًا بصورة الملصق</button></div>
 </div></section>
 <section style="padding-top:34px"><div class="wrap"><div class="split">
-<div><img class="rounded" src="/assets/img/pcm-module.webp" alt="كمبيوتر المحرك (PCM) — وحدة الألمنيوم ذات الزعانف اللي تفتحه هذي الخدمة على البنش" loading="lazy"><p style="margin-top:10px;font-size:.9rem;color:var(--muted)">الكمبيوتر نفسه — وحدة الألمنيوم ذات الزعانف من حجرة المحرك. نفتح وحدتك أنت: Continental GPEC2 · GPEC2A · GPEC3 · GPEC4.</p></div>
+<div><img class="rounded" src="/assets/img/car-challenger.webp" alt="دودج تشالنجر — من السيارات اللي كمبيوترها Continental GPEC المقفل وتفتحه هذي الخدمة" loading="lazy"><p style="margin-top:10px;font-size:.9rem;color:var(--muted)">سيارات مثل هذي التشالنجر 2015+ كمبيوترها تحت الغطاء هو Continental GPEC المقفل — وهذا الكمبيوتر هو اللي نفتحه: <strong>GPEC2 · GPEC2A · GPEC3 · GPEC4</strong>.</p></div>
 <div><h2>ما هو فتح القفل — وما هو ليس كذلك</h2>
 <p>فتح القفل ليس تعديلًا (Tune). لا يضيف قوة ولا يغيّر أي شيء في أداء السيارة. كل ما يفعله هو إزالة حماية الكتابة من كمبيوتر Continental GPEC حتى يستطيع <strong>HP Tuners</strong> أخيرًا القراءة والكتابة عليه كما في الكمبيوترات الأقدم.</p>
 <p style="margin-top:12px">اعتبره الباب، لا الغرفة: معدّلك هو من يبني ملف التعديل ويرخّص السيارة (نقاط HP Tuners تُباع منفصلة) ويكتب الملف. نحن نفتح الباب — بشكل صحيح، على البنش، وبعد أخذ نسخة احتياطية من ملفك الأصلي.</p>
@@ -2460,7 +2460,7 @@ def ar_unlock():
 </div></div></section>
 <section style="padding-top:6px"><div class="wrap">
 <div class="section-head"><span class="eyebrow">الموديلات المشمولة</span><h2>السيارات اللي تشملها خدمة الفتح</h2>
-<p>إذا سيارتك وحدة من هذيل، فكمبيوترها هو كمبيوتر Continental GPEC المقفل اللي في الصورة فوق — وهذي هي الخدمة اللي تفتحه. قائمة التغطية الكاملة مع المحركات في الجدول تحت.</p></div>
+<p>إذا سيارتك وحدة من هذيل، فكمبيوترها هو كمبيوتر Continental GPEC المقفل — وهذي هي الخدمة اللي تفتحه. قائمة التغطية الكاملة مع المحركات في الجدول تحت.</p></div>
 <div class="grid grid-4 gallery-grid">
 <figure><img src="/assets/img/car-challenger.webp" alt="دودج تشالنجر — تشمله خدمة فتح الكمبيوتر" loading="lazy"><figcaption>دودج تشالنجر · 2015+</figcaption></figure>
 <figure><img src="/assets/img/car-charger.webp" alt="دودج تشارجر SRT — تشمله خدمة فتح الكمبيوتر" loading="lazy"><figcaption>دودج تشارجر · 2015+</figcaption></figure>

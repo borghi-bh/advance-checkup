@@ -50,18 +50,30 @@ of any subject is cropped. WebP quality 80, all under 350 KB.
 
 | File | Subject | Source page | Photographer / Author | License | Final size |
 |---|---|---|---|---|---|
-| pcm-module.webp | Finned aluminium engine control module (PCM) on a bench, top view, connectors below — the hardware form the unlock service works on | https://commons.wikimedia.org/wiki/File:An_ECM_from_a_1996_Chevrolet_Beretta-_2013-10-24_23-13.jpg | Mgiardina09 | CC BY-SA 3.0 — attribution required | 1600×1360, 177 KB |
 | car-challenger.webp | Blue Dodge Challenger R/T Scat Pack (392) driving, side view | https://commons.wikimedia.org/wiki/File:Dodge_Challenger_SRT_Hellcat_2015-20180909-RM-171851.jpg | Ermell | CC BY-SA 4.0 — attribution required | 1600×1200, 134 KB |
 | car-charger.webp | Black 2015 Dodge Charger SRT 392, rear three-quarter | https://commons.wikimedia.org/wiki/File:Dodge_Charger_SRT8_(2015)_1X7A7417.jpg | Alexander-93 (Alexander Migl) | CC BY-SA 4.0 — attribution required | 1600×1200, 232 KB |
 | car-wrangler.webp | Red Jeep Wrangler JL Unlimited Sport 3.6 V6, front three-quarter | https://commons.wikimedia.org/wiki/File:Jeep_Wrangler_JL_3.6_Unlimited_Sport_V6_Firecracker_Red.jpg | Ethan Llamas | CC BY-SA 4.0 — attribution required | 1600×1200, 206 KB |
 | car-grandcherokee.webp | Black Jeep Grand Cherokee WK2 on the road, front three-quarter | https://commons.wikimedia.org/wiki/File:Jeep_Grand_Cherokee_WK2_black_(1).jpg | Damian B Oh | CC BY-SA 4.0 — attribution required | 1600×1200, 188 KB |
 
-### PCM photo substitution note (important)
-No freely-licensed photograph of an actual Continental GPEC2/GPEC2A PCM exists in the libraries
-this site uses (Wikimedia Commons and Pexels were both searched thoroughly on 2026-12-31; real
-GPEC photos exist only on commercial sites — HP Tuners, repair shops — under full copyright).
-Per the standing fallback, pcm-module.webp is a REAL photograph of a real powertrain control
-module (a 1996 GM Delco ECM) chosen because its form — finned aluminium case, label, harness
-connectors — is exactly what a PCM looks like. The page caption and alt text describe it only as
-"a powertrain control module (PCM)" and never claim the photo shows a GPEC unit. If Yousef later
-supplies a photo of a real GPEC unit from his own bench, swap this file 1:1.
+### REMOVED 2026-12-31 — pcm-module.webp (misidentified photo, Yousef's correction)
+The photo briefly used as pcm-module.webp (sourced from Wikimedia Commons as "An ECM from a
+1996 Chevrolet Beretta", Mgiardina09, CC BY-SA 3.0) was identified by Yousef on 2026-12-31 as
+an **airbag (SRS) module, NOT an engine PCM**. It was removed the same day from the PCM Unlock
+page hero (EN + AR) and from the homepage PCM Unlock card, its footer credit was removed, and
+the image file was deleted from assets/img/. The homepage card was restored to engine-bay.webp
+(the image it used before 2026-12-31), and the unlock hero uses car-challenger.webp in the
+interim. Do NOT re-add this photo as a PCM image.
+
+### GPEC2A photo search (2026-12-31, per Yousef's order: GPEC2A specifically)
+Deep search of Wikimedia Commons, Openverse and Flickr (CC) found **no freely-licensed
+photograph of a genuine Continental GPEC2A engine PCM**. Every real GPEC2A photo found is on a
+commercial site or social post under full copyright, e.g.:
+- HP Tuners PCM Upgrade Service (mirrored at 51rtuning.com/products/dodge-pcm-upgrade-service)
+- Core Auto Logic GPEC cloning page (coreautologic.com — real unit/label photos)
+- ECUTools GPEC tools publication (ecutools.eu/publications/continental-gpec-tools/)
+- Eagle Tuning unlock service (eagletuning.com/chrysler-dodge-jeep-ram-ecu-unlock-service)
+- Stellantis "GPEC Controller Identification" TSB hosted by NHTSA
+  (static.nhtsa.gov/odi/inv/2024/INRD-PE24018-21247P1.pdf — GPEC-2A vs GPEC-5 connector
+  identification images; manufacturer document, not a free licence)
+None of these may be used without permission. The permanent fix is a photo of a real GPEC2A
+unit from Yousef's own bench; until then the unlock hero is the Challenger photo.
