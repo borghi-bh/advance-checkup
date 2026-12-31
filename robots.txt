@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://advance-checkup.com/sitemap.xml

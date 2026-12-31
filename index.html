@@ -1,1023 +1,116 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Advance Checkup — Worldwide Mail-In ECU &amp; Airbag Module Service</title>
-<meta name="description" content="Mail-in SRS airbag module reset and ECU cloning/programming service from Bahrain. Ship your module, we restore it on the bench and ship it back. 12-month warranty on our work.">
-<style>
-  :root{
-    --black:#0d0d0f; --panel:#16161a; --panel2:#1e1e24; --gold:#d4af37; --gold-soft:#e8c96a;
-    --text:#f2f0e9; --muted:#b9b6ab; --line:#2c2c33; --danger:#e5534b; --ok:#3fb950;
-  }
-  *{margin:0;padding:0;box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
-  body{background:var(--black);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.6;font-size:16px;}
-  .wrap{max-width:1060px;margin:0 auto;padding:0 18px;}
-  a{color:var(--gold-soft);}
-  /* Header */
-  header{background:linear-gradient(180deg,#000,#121216);border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:10;}
-  .header-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;flex-wrap:wrap;}
-  .brand{display:flex;align-items:center;gap:12px;min-width:0;}
-  .brand-badge{width:46px;height:46px;flex:0 0 auto;border:2px solid var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold);font-size:19px;background:#000;}
-  .brand-name{font-size:21px;font-weight:800;letter-spacing:.4px;color:#fff;line-height:1.2;}
-  .brand-name span{color:var(--gold);}
-  .brand-sub{font-size:12px;color:var(--muted);letter-spacing:1.6px;text-transform:uppercase;}
-  .lang-link{border:1px solid var(--gold);color:var(--gold);padding:7px 16px;border-radius:20px;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;}
-  /* Hero */
-  .hero{padding:52px 0 40px;text-align:center;background:radial-gradient(ellipse at top,#23200f 0%,var(--black) 60%);}
-  .hero .kicker{color:var(--gold);letter-spacing:3px;font-size:13px;text-transform:uppercase;font-weight:700;}
-  .hero h1{font-size:clamp(28px,5.4vw,46px);line-height:1.25;margin:14px auto 12px;max-width:820px;color:#fff;}
-  .hero h1 em{color:var(--gold);font-style:normal;}
-  .hero p{color:var(--muted);max-width:700px;margin:0 auto 26px;font-size:17px;}
-  .hero-badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:30px;}
-  .badge{border:1px solid var(--line);background:var(--panel);border-radius:22px;padding:7px 15px;font-size:13.5px;color:var(--text);}
-  .badge b{color:var(--gold);}
-  .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
-  .btn{display:inline-block;padding:14px 28px;border-radius:10px;font-weight:700;font-size:16px;text-decoration:none;border:2px solid var(--gold);cursor:pointer;}
-  .btn-gold{background:var(--gold);color:#111;}
-  .btn-ghost{background:transparent;color:var(--gold);}
-  .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed;}
-  .placeholder-note{font-size:12.5px;color:var(--muted);margin-top:10px;}
-  /* Sections */
-  section{padding:44px 0;}
-  section.alt{background:var(--panel);}
-  h2{font-size:clamp(23px,4vw,32px);color:#fff;margin-bottom:8px;line-height:1.3;}
-  h2 .gold{color:var(--gold);}
-  .sec-sub{color:var(--muted);margin-bottom:28px;max-width:720px;}
-  .cards{display:grid;grid-template-columns:1fr;gap:18px;}
-  @media(min-width:760px){.cards{grid-template-columns:1fr 1fr;}}
-  .card{background:var(--panel2);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:26px 24px;}
-  section.alt .card{background:#101013;}
-  .card h3{font-size:20px;color:#fff;margin-bottom:6px;line-height:1.35;}
-  .card .price-line{font-size:26px;font-weight:800;color:var(--gold);margin:8px 0 12px;}
-  .card .price-line small{font-size:14px;color:var(--muted);font-weight:400;}
-  .card ul{list-style:none;}
-  .card li{padding:5px 0 5px 24px;position:relative;color:var(--text);font-size:15.5px;}
-  .card li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700;}
-  /* Tables */
-  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;}
-  table{width:100%;border-collapse:collapse;min-width:520px;background:var(--panel2);}
-  th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:15.5px;vertical-align:top;}
-  th{background:#000;color:var(--gold);font-size:14px;letter-spacing:.6px;text-transform:uppercase;}
-  tr:last-child td{border-bottom:none;}
-  td.price{font-weight:800;color:var(--gold);white-space:nowrap;}
-  .fine{font-size:13.5px;color:var(--muted);margin-top:12px;}
-  /* Steps */
-  .steps{display:grid;grid-template-columns:1fr;gap:14px;}
-  @media(min-width:760px){.steps{grid-template-columns:repeat(5,1fr);}}
-  .step{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:20px 16px;text-align:center;}
-  .step .num{width:40px;height:40px;margin:0 auto 10px;border-radius:50%;background:var(--gold);color:#111;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px;}
-  .step h4{font-size:15.5px;color:#fff;margin-bottom:6px;line-height:1.35;}
-  .step p{font-size:13.5px;color:var(--muted);}
-  /* Warning */
-  .warn{border:2px solid var(--danger);background:#221114;border-radius:14px;padding:24px;}
-  .warn h3{color:#ff8a80;font-size:20px;margin-bottom:8px;line-height:1.35;}
-  .warn p,.warn li{color:#f3d9d7;font-size:15.5px;}
-  .warn ul{list-style:none;margin-top:8px;}
-  .warn li{padding:4px 0 4px 24px;position:relative;}
-  .warn li::before{content:"✕";position:absolute;left:0;color:var(--danger);font-weight:800;}
-  /* FAQ */
-  details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:16px 20px;}
-  summary{cursor:pointer;font-weight:700;color:#fff;font-size:16px;line-height:1.4;}
-  details p{color:var(--muted);margin-top:10px;font-size:15px;}
-  /* Forms */
-  .req-form{background:var(--panel2);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:26px 24px;margin-top:22px;}
-  section.alt .req-form{background:#101013;}
-  .req-form label{display:block;font-size:14px;font-weight:600;color:var(--text);margin:16px 0 6px;}
-  .req-form label:first-of-type{margin-top:0;}
-  .req-form input,.req-form textarea,.req-form select{width:100%;background:#0d0d0f;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:12px 14px;font-size:15.5px;font-family:inherit;}
-  .req-form input:focus,.req-form textarea:focus,.req-form select:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold);}
-  .req-form button{margin-top:20px;}
-  .ar .req-form input,.ar .req-form textarea,.ar .req-form select{text-align:right;}
-  /* Legal / disclaimer box */
-  .legal{border:2px solid var(--gold);background:#1d1a10;border-radius:14px;padding:22px 24px;margin-bottom:26px;}
-  .legal h3{color:var(--gold-soft);font-size:19px;margin-bottom:8px;line-height:1.35;}
-  .legal p{color:var(--text);font-size:15px;}
-  /* Tuning option picker */
-  .opt-group{margin:22px 0 2px;}
-  .opt-group>h4{font-size:16.5px;color:#fff;margin-bottom:4px;line-height:1.35;}
-  .opt-group>.opt-note{font-size:13.5px;color:var(--muted);margin-bottom:10px;}
-  .opts{display:grid;grid-template-columns:1fr;gap:8px;}
-  @media(min-width:760px){.opts{grid-template-columns:1fr 1fr;}}
-  .req-form label.opt{display:flex;gap:10px;align-items:flex-start;background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;margin:0;font-weight:400;font-size:15px;}
-  section.alt .req-form label.opt{background:#0d0d0f;}
-  .req-form .opt input{width:18px;height:18px;flex:0 0 auto;margin-top:3px;padding:0;border:none;accent-color:var(--gold);}
-  .opt .opt-main{flex:1;min-width:0;}
-  .opt .opt-name{font-weight:600;color:#fff;display:block;line-height:1.35;}
-  .opt .opt-sub{color:var(--muted);font-size:13px;display:block;margin-top:2px;}
-  .opt .opt-price{color:var(--gold);font-weight:800;white-space:nowrap;margin-inline-start:auto;font-size:14.5px;padding-top:1px;}
-  .req-form label.opt-confirm{border:2px solid var(--danger);background:#221114;}
-  .tune-total-box{background:#000;border:1px solid var(--gold);border-radius:12px;padding:16px 20px;margin-top:22px;}
-  .tune-total-line{font-size:16px;color:var(--text);}
-  .tune-total-amount{color:var(--gold);font-weight:800;font-size:22px;}
-  .tune-summary-text{color:var(--muted);font-size:14px;margin-top:8px;white-space:pre-line;}
-  /* Arabic */
-  .ar{direction:rtl;text-align:right;font-family:"Segoe UI",Tahoma,Arial,sans-serif;}
-  .ar .card li{padding:5px 24px 5px 0;}
-  .ar .card li::before{left:auto;right:0;}
-  .ar th,.ar td{text-align:right;}
-  .ar .warn li{padding:4px 24px 4px 0;}
-  .ar .warn li::before{left:auto;right:0;}
-  .ar .step p,.ar .step h4{text-align:center;}
-  /* Footer */
-  footer{border-top:2px solid var(--gold);background:#000;padding:34px 0 44px;text-align:center;}
-  footer .fbrand{font-size:19px;font-weight:800;color:#fff;}
-  footer .fbrand span{color:var(--gold);}
-  footer p{color:var(--muted);font-size:14px;margin-top:8px;}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advance Checkup — Mail-In SRS Airbag Module Reset & ECU Cloning Service</title>
+<meta name="description" content="Ship us your SRS airbag module or ECU from anywhere in the world. Bench reset, cloning & programming in Bahrain, 12-month warranty, returned by tracked courier.">
+<link rel="canonical" href="https://advance-checkup.com/">
+<link rel="alternate" hreflang="en" href="https://advance-checkup.com/">
+<link rel="alternate" hreflang="ar" href="https://advance-checkup.com/ar/">
+<link rel="alternate" hreflang="x-default" href="https://advance-checkup.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Advance Checkup">
+<meta property="og:title" content="Advance Checkup — Mail-In SRS Airbag Module Reset & ECU Cloning Service">
+<meta property="og:description" content="Ship us your SRS airbag module or ECU from anywhere in the world. Bench reset, cloning & programming in Bahrain, 12-month warranty, returned by tracked courier.">
+<meta property="og:url" content="https://advance-checkup.com/">
+<meta property="og:image" content="https://advance-checkup.com/assets/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/logo.png">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Advance Checkup", "url": "https://advance-checkup.com/", "email": "advancecheckup.bh@outlook.com", "sameAs": ["https://www.instagram.com/advance_checkup"], "description": "Worldwide mail-in SRS airbag module reset and ECU cloning & programming service, based in Bahrain."}</script>
 </head>
 <body>
+<header class="site-header"><div class="wrap header-in">
+<a class="brand" href="/"><img src="/assets/img/logo.png" alt="Advance Checkup" width="46" height="46"><span class="brand-name">Advance Checkup<span class="brand-sub">Car Computer Programming · Bahrain</span></span></a>
+<button class="nav-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<nav class="main-nav" aria-label="Main"><ul><li><a href="/" aria-current="page">Home</a></li><li><a href="/srs-airbag-module-reset/">SRS Reset</a></li><li><a href="/ecu-cloning/">ECU Cloning</a></li><li><a href="/online-file-services/">File Services</a></li><li><a href="/tuning-file-service/">Tuning Files</a></li><li><a href="/how-it-works/">How It Works</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/faq/">FAQ</a></li><li><a href="/about/">About</a></li><li><a href="/contact/">Contact</a></li></ul></nav>
+<div class="header-cta"><a class="lang-link" href="/ar/">العربية</a><a class="btn btn-sm" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Start an Order</a></div>
+</div></header>
+<main>
 
-<header>
-  <div class="wrap header-in">
-    <div class="brand">
-      <div class="brand-badge">AC</div>
-      <div>
-        <div class="brand-name">ADVANCE <span>CHECKUP</span></div>
-        <div class="brand-sub">Car Computer Programming · Bahrain</div>
-      </div>
-    </div>
-    <a class="lang-link" href="#arabic">العربية</a>
-  </div>
-</header>
-
-<div class="hero">
-  <div class="wrap">
-    <div class="kicker">Worldwide Mail-In Service</div>
-    <h1>Ship Us Your Module. <em>We Restore It</em> — And Ship It Back.</h1>
-    <p>SRS airbag module crash-data reset and ECU cloning &amp; programming, done on professional bench equipment in Bahrain and returned to you anywhere in the world. You send your own module — you get your own module back, plug &amp; play.</p>
-    <div class="hero-badges">
-      <div class="badge"><b>24h</b> SRS bench turnaround</div>
-      <div class="badge"><b>24–48h</b> ECU bench turnaround</div>
-      <div class="badge"><b>12-month</b> warranty on our work</div>
-      <div class="badge">Support in <b>English &amp; العربية</b></div>
-      <div class="badge"><b>New:</b> Online file service — <b>no shipping</b></div>
-    </div>
-    <div class="cta-row">
-      <!-- PLACEHOLDER: PayPal payment links pending account setup. Do NOT publish live until replaced. -->
-      <a class="btn btn-gold" href="#" aria-disabled="true" onclick="return false;">Order SRS Reset — $54</a>
-      <a class="btn btn-ghost" href="#" aria-disabled="true" onclick="return false;">Order ECU Cloning — $99</a>
-      <a class="btn btn-ghost" href="#file-services">Online File Service — No Shipping</a>
-      <a class="btn btn-ghost" href="#tuning">Tuning File Service</a>
-    </div>
-    <p class="placeholder-note">Payment buttons activate once our PayPal checkout is live. Until then, message us first — we confirm your job before you pay anything.</p>
-  </div>
+<section class="hero"><div class="wrap hero-grid">
+<div>
+<span class="eyebrow">Worldwide Mail-In Service · Bahrain</span>
+<h1>Ship Us Your Module.<br>We Restore It <span class="gold">— And Ship It Back.</span></h1>
+<p>SRS airbag module crash-data reset and ECU cloning &amp; programming, done on professional bench equipment in Bahrain and returned to you anywhere in the world. You send your own module — you get your own module back, plug &amp; play.</p>
+<div class="hero-actions"><a class="btn" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Start an Order</a><a class="btn btn-ghost" href="/pricing/">See Prices</a></div>
 </div>
+<div class="hero-media"><img src="/assets/img/srs-module.webp" alt="Bosch SRS airbag module on the Advance Checkup bench during a real crash-data reset" width="720" height="1280"><span class="hero-badge">Real bench work — our own workshop photos</span></div>
+</div></section>
 
-<section>
-  <div class="wrap">
-    <h2>Our Two <span class="gold">Mail-In Services</span></h2>
-    <p class="sec-sub">This is a repair service for your own module — you are not buying a part. Message us before ordering with a photo of your module label so we can confirm support first.</p>
-    <div class="cards">
-      <div class="card">
-        <h3>1 · SRS Airbag Module Reset</h3>
-        <div class="price-line">$54 <small>standard · MCU / chip-replacement types $69</small></div>
-        <ul>
-          <li>Stored crash-event data and hard codes cleared on the bench</li>
-          <li>Your own module returned — plug &amp; play, no dealer coding needed</li>
-          <li>Module function check before return</li>
-          <li>Bench turnaround: 24 hours from the day your module arrives</li>
-          <li>Photo confirmation on arrival and on return shipment</li>
-          <li>12-month warranty on our reset work</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>2 · ECU Cloning &amp; Programming</h3>
-        <div class="price-line">$99 <small>standard cloning · VIN programming $84</small></div>
-        <ul>
-          <li>Complete data transfer from your original ECU to your donor ECU — immobilizer and VIN included</li>
-          <li>Donor returns plug &amp; play in most applications — no dealer visit</li>
-          <li>No-read / fried original? Data recovery from $159, quoted up to $219 by case after inspection</li>
-          <li>Bench verification before return, photo updates included</li>
-          <li>Bench turnaround: 24–48 hours from arrival</li>
-          <li>12-month warranty on our programming work</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+<div class="trust-strip"><div class="wrap trust-grid">
+<div class="trust-item"><span class="t-num">24h</span><span class="t-lab">SRS bench turnaround</span></div>
+<div class="trust-item"><span class="t-num">24–48h</span><span class="t-lab">ECU bench turnaround</span></div>
+<div class="trust-item"><span class="t-num">12-month</span><span class="t-lab">Warranty on our work</span></div>
+<div class="trust-item"><span class="t-num">EN · عربي</span><span class="t-lab">Support in English &amp; Arabic</span></div>
+</div></div>
 
-<section class="alt">
-  <div class="wrap">
-    <h2>Full <span class="gold">Price List</span> (USD)</h2>
-    <p class="sec-sub">No hidden charges. Return shipping is added at payment by zone (table below). You pay inbound shipping to us at your own cost, as is standard in this trade.</p>
-    <div class="tbl-wrap">
-      <table>
-        <tr><th>Service</th><th>Details</th><th>Price</th></tr>
-        <tr><td>SRS airbag module reset — standard</td><td>Crash data + hard codes cleared, function check</td><td class="price">$54</td></tr>
-        <tr><td>SRS reset — MCU / chip-replacement type</td><td>Modules that need chip-level work</td><td class="price">$69</td></tr>
-        <tr><td>SRS hardware-issue repair</td><td>Corrosion, burnt tracks, previous bad repair — quoted after inspection; bench fee credited if repaired</td><td class="price">Quote</td></tr>
-        <tr><td>ECU cloning — standard</td><td>Original reads normally; full data transfer to your donor</td><td class="price">$99</td></tr>
-        <tr><td>ECU VIN programming / virginising / setup</td><td>Programming without cloning</td><td class="price">$84</td></tr>
-        <tr><td>ECU no-read / fried original recovery</td><td>Chip-off data recovery to donor — from $159, quoted up to $219 by case after inspection</td><td class="price">$159+</td></tr>
-        <tr><td>Bench / diagnostic fee</td><td>Applies when a module proves unrepairable — balance is refunded</td><td class="price">$25</td></tr>
-        <tr><td>Immobilizer / key-data bench jobs</td><td>Module + key supplied — priced per job</td><td class="price">From $99</td></tr>
-      </table>
-    </div>
-    <h2 style="margin-top:38px;">Return Shipping <span class="gold">By Zone</span></h2>
-    <p class="sec-sub">Charged at payment, by zone. The 1-unit price covers a single module (SRS and VIN jobs); the 2-unit price covers ECU cloning and recovery, where both modules come back to you. Shipping your module <b>to us</b> is always at your own cost — this table is the return leg only.</p>
-    <div class="tbl-wrap">
-      <table>
-        <tr><th>Destination zone</th><th>1 unit</th><th>2 units</th></tr>
-        <tr><td>Bahrain (local)</td><td class="price">$10</td><td class="price">$16</td></tr>
-        <tr><td>GCC (Saudi Arabia, UAE, Kuwait, Qatar, Oman)</td><td class="price">$20</td><td class="price">$28</td></tr>
-        <tr><td>Middle East / Egypt / Levant</td><td class="price">$36</td><td class="price">$58</td></tr>
-        <tr><td>Europe / UK</td><td class="price">$48</td><td class="price">$75</td></tr>
-        <tr><td>USA / Canada</td><td class="price">$62</td><td class="price">$95</td></tr>
-        <tr><td>Rest of the world</td><td class="price" colspan="2">Quoted per order</td></tr>
-      </table>
-    </div>
-  </div>
-</section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">What We Do</span><h2>Four services, one bench, one accountable expert</h2>
+<p>This is a repair service for your own module — you are not buying a part. Message us before ordering with a photo of your module label so we can confirm support first.</p></div>
+<div class="grid grid-2">
+<article class="card"><div class="card-media"><img src="/assets/img/srs-bench.webp" alt="SRS airbag module connected on the bench" loading="lazy"></div>
+<span class="tag">Mail-In</span><h3>SRS Airbag Module Reset</h3>
+<div class="price">$54 <small>standard · MCU types $69</small></div>
+<ul><li>Stored crash-event data and hard codes cleared on the bench</li><li>Your own module returned — plug &amp; play, no dealer coding needed</li><li>12-month warranty on our reset work</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/srs-airbag-module-reset/">SRS Reset Details</a></div></article>
+<article class="card"><div class="card-media"><img src="/assets/img/ecu-board.webp" alt="ECU circuit board during bench cloning work" loading="lazy"></div>
+<span class="tag">Mail-In</span><h3>ECU Cloning &amp; Programming</h3>
+<div class="price">$99 <small>standard · VIN programming $84</small></div>
+<ul><li>Complete data transfer to your donor ECU — immobilizer and VIN included</li><li>No-read / fried original recovery from $159</li><li>12-month warranty on our programming work</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/ecu-cloning/">ECU Cloning Details</a></div></article>
+<article class="card"><span class="tag">Online · No Shipping</span><h3>Online File Services</h3>
+<div class="price">$15–49 <small>from your dump file</small></div>
+<ul><li>SRS file reset $25 · ECU file clone $49 · Immo-off / virgin file $39</li><li>File diagnosis $15 — credited in full toward the repair</li><li>Edited file returned by email — nothing to ship</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/online-file-services/">File Services Details</a></div></article>
+<article class="card"><span class="tag">Online · Human Tuner</span><h3>Tuning File Services</h3>
+<div class="price">$59+ <small>Stage 1 from $59</small></div>
+<ul><li>Hand-written files — never a database bot</li><li>Stage 1 &amp; 2, TCU tunes, DTC-off and solution files</li><li>Checksum included · most files within 2 working hours</li></ul>
+<div class="card-foot"><a class="btn btn-ghost btn-sm" href="/tuning-file-service/">Tuning Details &amp; Calculator</a></div></article>
+</div></div></section>
 
-<section>
-  <div class="wrap">
-    <h2>How It Works — <span class="gold">5 Steps</span></h2>
-    <p class="sec-sub">Our shipping address is sent to you only after payment — it is never published, for the security of customers' modules.</p>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><h4>Message Us First</h4><p>Send your vehicle year / make / model, a photo of the module label (part number) and, for ECU work, the VIN.</p></div>
-      <div class="step"><div class="num">2</div><h4>Feasibility Check</h4><p>We confirm: supported, not supported, or supported with conditions. No payment link is sent for an unconfirmed job.</p></div>
-      <div class="step"><div class="num">3</div><h4>Pay</h4><p>Pay the service price plus your zone's return shipping. Payment received is what unlocks the next step.</p></div>
-      <div class="step"><div class="num">4</div><h4>Address Revealed</h4><p>You immediately receive our shipping address and packing instructions, matched to your shipping method.</p></div>
-      <div class="step"><div class="num">5</div><h4>Ship It</h4><p>Ship the module at your cost and send us the tracking number. We confirm arrival the same day.</p></div>
-    </div>
-    <p class="fine">Bench turnaround: SRS reset 24 hours from arrival · ECU cloning/programming 24–48 hours from arrival · no-read recovery on a quoted window. Transit time is additional. Typical total time including both shipping legs: GCC 3–7 days · Europe 8–16 days · USA 10–24 days.</p>
-  </div>
-</section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">How It Works</span><h2>Payment first — because it protects your module</h2>
+<p>Our shipping address is sent to you only after payment — it is never published, for the security of customers' modules.</p></div>
+<div class="steps"><div class="step"><div class="n">1</div><h3>Message Us First</h3><p>Send your vehicle year / make / model, a photo of the module label (part number) and, for ECU work, the VIN.</p></div><div class="step"><div class="n">2</div><h3>Feasibility Check</h3><p>We confirm: supported, not supported, or supported with conditions. No payment link is sent for an unconfirmed job.</p></div><div class="step"><div class="n">3</div><h3>Pay</h3><p>Pay the service price plus your zone's return shipping. Payment received is what unlocks the next step.</p></div><div class="step"><div class="n">4</div><h3>Address Revealed</h3><p>You immediately receive our shipping address and packing instructions, matched to your shipping method.</p></div><div class="step"><div class="n">5</div><h3>Ship It</h3><p>Ship the module at your cost and send us the tracking number. We confirm arrival the same day.</p></div></div>
+<p style="margin-top:22px">Typical total time including both shipping legs: GCC 3–7 days · Europe 8–16 days · USA 10–24 days. <a href="/how-it-works/">Full process &amp; timelines →</a></p>
+</div></section>
 
-<section class="alt" id="file-services">
-  <div class="wrap">
-    <h2>Online <span class="gold">File Services</span> — No Shipping</h2>
-    <p class="sec-sub">Already have a programmer tool and can read the dump yourself? Send us the <b>file</b> online instead of the module. We edit it and return it by email — digital delivery, nothing to ship, no customs, no waiting. This is a technician-to-technician service: you read the file, we work on the data, you write it back.</p>
-    <div class="cards">
-      <div class="card">
-        <h3>A · SRS Crash-Data Reset — From Your Dump File</h3>
-        <div class="price-line">$25 <small>flat — fixed before you pay</small></div>
-        <ul>
-          <li>You read the EEPROM / MCU dump from the SRS module with your own programmer and send us the file</li>
-          <li>We clear the stored crash-event data and hard codes from the data — the module never leaves your workshop</li>
-          <li>Edited file returned by email, ready for you to write back with your tool</li>
-          <li>Send the full, original read — not a partial read and not a previously modified file</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>B · ECU File Clone / Transfer</h3>
-        <div class="price-line">$49 <small>flat — fixed before you pay</small></div>
-        <ul>
-          <li>Send two files: the read from the original ECU and the read from the donor / target ECU</li>
-          <li>We transfer immobilizer, VIN and configuration data from the original file into the target file</li>
-          <li>Edited target file returned by email — you write it to the donor and fit it</li>
-          <li>Tell us both part numbers and the vehicle details with your request</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>C · ECU File Diagnosis / Check</h3>
-        <div class="price-line">$15 <small>credited in full toward the repair if you proceed with us</small></div>
-        <ul>
-          <li>Send a dump file and describe the symptom or fault codes you are chasing</li>
-          <li>We inspect the file for corruption, checksum problems and data faults, and report what we find</li>
-          <li>An honest answer if the fault is not in the file — a check is a diagnosis, not a repair</li>
-          <li>If the file can be fixed, we quote the repair separately before doing any work</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>D · Immo-Off / Virgin File Preparation</h3>
-        <div class="price-line">$39 <small>flat — fixed before you pay</small></div>
-        <ul>
-          <li>Send the dump read from your ECU — we prepare an immo-off file, or a virgin (factory-state) file, from your own data</li>
-          <li>For module replacement, all-keys-lost recovery and bench setup work where the immobilizer data must be removed or reset</li>
-          <li>Edited file returned by email, ready for you to write back with your tool</li>
-          <li>Tell us the ECU part number and the vehicle details with your request</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>What You Need Before Ordering</h3>
-        <ul>
-          <li>A programmer / EEPROM tool that can read — and later write — your module's memory (the standard bench programmers used for SRS and ECU work)</li>
-          <li>The exact part number from the module label, plus vehicle year / make / model</li>
-          <li>Basic chip-handling or clip skills where the memory cannot be read in-circuit</li>
-          <li>Cannot read the file yourself? Use our mail-in service above instead — same bench, same 12-month warranty on our work</li>
-        </ul>
-      </div>
-    </div>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">Reviews</span><h2>What customers say</h2></div>
+<div class="reviews-empty"><h3>Reviews are coming — from verified orders only</h3>
+<p>We have just opened this worldwide service. Rather than invent testimonials, we will publish reviews here only from real, verified orders, with the customer's permission. Our work is already public on Instagram — judge us by the bench work we post every week.</p>
+<p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="https://www.instagram.com/advance_checkup" target="_blank" rel="noopener">See our work on Instagram</a></p></div>
+</div></section>
 
-    <h2 style="margin-top:38px;">How the File Service <span class="gold">Works</span></h2>
-    <p class="sec-sub">The same payment-first protection as our mail-in service: we never ask you to send a file before your job is confirmed and paid.</p>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><h4>Send the Request Form</h4><p>Fill in the form below with your vehicle, part number and the service you want. Do not send any file yet.</p></div>
-      <div class="step"><div class="num">2</div><h4>Feasibility + Quote</h4><p>We reply by email: supported or not, and the exact price. No payment is taken for an unconfirmed job.</p></div>
-      <div class="step"><div class="num">3</div><h4>Pay</h4><p>Pay the quoted price. Payment received is what unlocks the upload step.</p></div>
-      <div class="step"><div class="num">4</div><h4>Upload Your File</h4><p>We email you the upload route: reply with the dump attached, or send a WeTransfer / Google Drive link for large files.</p></div>
-      <div class="step"><div class="num">5</div><h4>Edited File Returned</h4><p>Your edited file comes back by email — same working day in most cases. Write it back, refit, and test.</p></div>
-    </div>
-    <p class="fine">Turnaround: most file jobs are completed the same working day we receive a readable file. If a file turns out to be unreadable or the job proves impossible, we tell you before any editing work is charged — the same bench-fee fairness as our mail-in service applies, confirmed in your quote.</p>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">Common Questions</span><h2>Before you ask</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>Why is your address not shown?</h3><p>For the security of customers' modules, our shipping address is sent to you immediately after payment, matched to your shipping method. It is never published anywhere.</p></div>
+<div class="note-box"><h3>What do I write on the customs form?</h3><p>Write: "Used auto part for repair and return" and declare the module's honest used value.</p></div>
+<div class="note-box"><h3>What if my module is unrepairable?</h3><p>We retain the $25 bench fee stated up front, refund the balance, and return the module at your shipping cost.</p></div>
+<div class="note-box"><h3>What warranty do I get?</h3><p>12 months on our work. If the same crash codes return because of our reset, we redo the reset free — you cover shipping.</p></div>
+</div>
+<p style="margin-top:20px"><a href="/faq/">All questions &amp; answers →</a></p>
+</div></section>
+<section><div class="wrap"><div class="cta-band"><div><h2>Ready when you are</h2><p>Send your module photos and details — we confirm support and your fixed price before you pay anything.</p></div><a class="btn" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Start an Order</a></div></div></section>
 
-    <!-- Google Form endpoint: submissions are emailed to the service inbox. The FIRST submission triggers a one-time
-         activation email to that inbox — the activation link must be clicked once before submissions start arriving.
-         See upload-flow.md in this folder for the full design, the large-file route and the privacy wording. -->
-    <form class="req-form" onsubmit="return false;">
-      <input type="hidden" name="_subject" value="New file-service request — Advance Checkup website">
-      <input type="hidden" name="_template" value="table">
-      <label for="fs-name">Your name *</label>
-      <input id="fs-name" name="name" type="text" required autocomplete="name">
-      <label for="fs-email">Your email *</label>
-      <input id="fs-email" name="email" type="email" required autocomplete="email">
-      <label for="fs-car">Vehicle — year / make / model *</label>
-      <input id="fs-car" name="vehicle" type="text" required placeholder="e.g. 2019 Toyota Camry">
-      <label for="fs-part">Module part number (from the label) *</label>
-      <input id="fs-part" name="part_number" type="text" required>
-      <label for="fs-service">Service wanted *</label>
-      <select id="fs-service" name="service" required>
-        <option value="">— Select —</option>
-        <option>SRS crash-data reset from dump file</option>
-        <option>ECU file clone / transfer</option>
-        <option>ECU file diagnosis / check</option>
-        <option>Not sure — advise me</option>
-      </select>
-      <label for="fs-msg">Anything else we should know? (VIN, fault codes, what happened)</label>
-      <textarea id="fs-msg" name="message" rows="4"></textarea>
-      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Send a service request</a>
-      <p class="fine">Do <b>not</b> attach or send any file yet — we reply by email with your quote first, and the upload route follows after payment. Prefer plain email? Write to us directly: <a href="mailto:advancecheckup.bh@outlook.com">advancecheckup.bh@outlook.com</a></p>
-    </form>
-  </div>
-</section>
-
-<section id="tuning">
-  <div class="wrap">
-    <h2>Tuning <span class="gold">File Services</span> — Written By A Human Tuner</h2>
-    <p class="sec-sub">Tuning files written by a human tuner — not a database bot. Every file is built on <b>your</b> original read, checked by hand, and delivered checksum-corrected, ready to write. Gulf-spec cars, odd software versions, and the files the automated services reject with "no match" — that is exactly where a human earns his fee.</p>
-
-    <div class="legal">
-      <h3>⚖ Deletes: Off-Road / Motorsport / Export Use Only</h3>
-      <p>DPF, EGR, AdBlue / SCR, OPF / GPF, NOx and lambda / O2 delete options (marked ◆ in the order form) are supplied <b>exclusively</b> for vehicles used off public roads, in motorsport, or for export to markets where they are permitted. Disabling emissions equipment on a road-going vehicle is unlawful in many countries, and responsibility for compliance with your local law is yours. Delete options require the confirmation checkbox in the order form — they cannot be ordered without it.</p>
-    </div>
-
-    <div class="cards">
-      <div class="card">
-        <h3>Why A Human, Not A Bot</h3>
-        <ul>
-          <li>A named, accountable expert builds and verifies every file by hand — you deal with the person who made your file</li>
-          <li>Gulf-market calibrations, fuel and heat profiles differ from the EU files the bots are trained on — we bench these ECUs daily</li>
-          <li>Odd software versions the signature-matchers reject are our normal work, not a dead end</li>
-          <li>Support in English &amp; Arabic, in Gulf working hours, from the tuner himself</li>
-          <li>Combine a tune with immo, clone or SRS file work in one order — one roof, one expert</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Included With Every File</h3>
-        <ul>
-          <li>Checksum correction — included in every file, ready to write; never a paid extra here</li>
-          <li>Your file checked against your original before delivery</li>
-          <li>Write-back notes listing every option applied, one by one</li>
-          <li>One revision included within 7 days of delivery — drivability adjustments on the same vehicle and file</li>
-          <li>Your original and delivered files kept on record, so a revision or repeat order starts from history, not from zero</li>
-        </ul>
-      </div>
-    </div>
-
-    <h2 style="margin-top:38px;">How The Tuning Service <span class="gold">Works</span></h2>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><h4>Build Your File</h4><p>Tick your options in the form below — the estimated total updates live as you go. No file upload at this step.</p></div>
-      <div class="step"><div class="num">2</div><h4>Paid Diagnosis — $15</h4><p>We identify your software, confirm every ticked option is possible, and fix the final price. The $15 is credited in full toward your job.</p></div>
-      <div class="step"><div class="num">3</div><h4>Pay</h4><p>We send a PayPal payment link for the confirmed total, minus your diagnosis credit. No work starts before payment clears.</p></div>
-      <div class="step"><div class="num">4</div><h4>Upload Route Revealed</h4><p>After payment we email the upload route: reply with your original read attached, or send a WeTransfer / Drive link for large files.</p></div>
-      <div class="step"><div class="num">5</div><h4>Delivered + Revision Window</h4><p>Your file returns by email with write-back notes — standard files within 2 working hours. One revision is included within 7 days.</p></div>
-    </div>
-
-    <form class="req-form tune-form" onsubmit="return false;"
-      data-included-word="included" data-none-word="No options selected yet." data-quote-word="from"
-      data-msg-del="You ticked a delete option (◆). Please tick the off-road / motorsport / export confirmation checkbox at the bottom of the form before sending."
-      data-msg-immo="Immo Off orders require the use-case field — tell us what the file is for (donor ECU swap, bench work, motorsport build…).">
-      <input type="hidden" name="_subject" value="New TUNING file request — Advance Checkup website">
-      <input type="hidden" name="_template" value="table">
-      <input type="hidden" name="tuning_selection" class="tune-summary-field" value="">
-      <input type="hidden" name="estimated_total" class="tune-total-field" value="">
-
-      <h3 style="color:#fff;font-size:20px;line-height:1.35;">Build Your File — Live Price</h3>
-      <p class="fine" style="margin-top:6px;">Prices are per ECU / TCU file, in USD. Reading and writing are your tool and your labour. Checksum correction is included in every file.</p>
-
-      <div class="opt-group">
-        <h4>A · Power Tuning — pick one</h4>
-        <p class="opt-note">Vmax off + torque-monitoring off are included with Stage 1, Stage 2 and the Diesel Bundle, where supported.</p>
-        <div class="opts">
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="No power tune" data-price="0" checked><span class="opt-main"><span class="opt-name">No power tune</span><span class="opt-sub">Solutions / options only</span></span><span class="opt-price">$0</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="ECO Tuning" data-price="59" data-hasstage="1" data-label="ECO Tuning"><span class="opt-main"><span class="opt-name">ECO Tuning</span><span class="opt-sub">Economy / drivability calibration</span></span><span class="opt-price">$59</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 1 — Diesel" data-price="59" data-hasstage="1" data-label="Stage 1 — Diesel"><span class="opt-main"><span class="opt-name">Stage 1 — Diesel</span><span class="opt-sub">Stock hardware · Vmax + TMoff included where supported</span></span><span class="opt-price">$59</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 1 — Petrol" data-price="79" data-hasstage="1" data-label="Stage 1 — Petrol"><span class="opt-main"><span class="opt-name">Stage 1 — Petrol</span><span class="opt-sub">Stock hardware · Vmax + TMoff included where supported</span></span><span class="opt-price">$79</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 2" data-price="129" data-hasstage="1" data-label="Stage 2"><span class="opt-main"><span class="opt-name">Stage 2</span><span class="opt-sub">Hardware list required below · Vmax + TMoff included</span></span><span class="opt-price">$129</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Diesel Bundle (Stage 1 + DPF + EGR)" data-price="99" data-hasstage="1" data-bundle="dpf,egr" data-label="Diesel Bundle — Stage 1 + DPF Off + EGR Off"><span class="opt-main"><span class="opt-name">Diesel Bundle: Stage 1 + DPF + EGR</span><span class="opt-sub">The diesel hero bundle · Vmax + TMoff included</span></span><span class="opt-price">$99</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 3 / Custom" data-price="199" data-hasstage="1" data-quote="1" data-label="Stage 3 / Custom"><span class="opt-main"><span class="opt-name">Stage 3 / Custom</span><span class="opt-sub">Big turbo, injectors, fuel system — built from your datalogs; final price quoted after diagnosis</span></span><span class="opt-price">from $199</span></label>
-        </div>
-      </div>
-
-      <div class="opt-group">
-        <h4>B · Solutions — Fixes &amp; Deletes</h4>
-        <p class="opt-note">Prices show: solo price · price when added to a stage. ◆ = delete option — off-road / motorsport / export use only; the confirmation at the bottom of this form is mandatory.</p>
-        <div class="opts">
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="DTC Off" data-key="dtc" data-solo="35" data-stage="20" data-label="DTC Off"><span class="opt-main"><span class="opt-name">DTC Off</span><span class="opt-sub">Selective removal, up to 5 codes — list them below · +$10 per extra 5 codes</span></span><span class="opt-price">$35 · +$20</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="DPF Off" data-key="dpf" data-solo="45" data-stage="25" data-label="DPF Off"><span class="opt-main"><span class="opt-name">DPF Off ◆</span><span class="opt-sub">Delete — off-road / motorsport / export only</span></span><span class="opt-price">$45 · +$25</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="EGR Off" data-key="egr" data-solo="45" data-stage="25" data-label="EGR Off"><span class="opt-main"><span class="opt-name">EGR Off ◆</span><span class="opt-sub">Delete — off-road / motorsport / export only</span></span><span class="opt-price">$45 · +$25</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="AdBlue / SCR Off" data-key="adblue" data-solo="65" data-stage="35" data-label="AdBlue / SCR Off"><span class="opt-main"><span class="opt-name">AdBlue / SCR Off ◆</span><span class="opt-sub">Delete — off-road / motorsport / export only</span></span><span class="opt-price">$65 · +$35</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="OPF / GPF Off" data-key="opf" data-solo="55" data-stage="30" data-label="OPF / GPF Off"><span class="opt-main"><span class="opt-name">OPF / GPF Off ◆</span><span class="opt-sub">Petrol particulate filter delete — off-road / motorsport / export only</span></span><span class="opt-price">$55 · +$30</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="NOx Off" data-key="nox" data-solo="39" data-stage="20" data-label="NOx Off"><span class="opt-main"><span class="opt-name">NOx Off ◆</span><span class="opt-sub">Delete — off-road / motorsport / export only</span></span><span class="opt-price">$39 · +$20</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="Lambda / O2 (Decat) Off" data-key="lambda" data-solo="39" data-stage="20" data-label="Lambda / O2 (Decat) Off"><span class="opt-main"><span class="opt-name">Lambda / O2 (Decat) Off ◆</span><span class="opt-sub">Delete — off-road / motorsport / export only</span></span><span class="opt-price">$39 · +$20</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-immo" name="options" value="Immo Off" data-key="immo" data-solo="49" data-stage="30" data-label="Immo Off"><span class="opt-main"><span class="opt-name">Immo Off</span><span class="opt-sub">The use-case field below is required for this option</span></span><span class="opt-price">$49 · +$30</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Vmax Off" data-key="vmax" data-solo="35" data-stage="0" data-label="Vmax Off"><span class="opt-main"><span class="opt-name">Vmax Off</span><span class="opt-sub">Speed limiter removal · included with any stage</span></span><span class="opt-price">$35 · incl.</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Torque Monitoring Off" data-key="tmoff" data-solo="29" data-stage="0" data-label="Torque Monitoring Off"><span class="opt-main"><span class="opt-name">Torque Monitoring Off</span><span class="opt-sub">Included with any stage</span></span><span class="opt-price">$29 · incl.</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Start-Stop Off" data-key="startstop" data-solo="29" data-stage="15" data-label="Start-Stop Off"><span class="opt-main"><span class="opt-name">Start-Stop Off</span></span><span class="opt-price">$29 · +$15</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Swirl / Flaps Off" data-key="swirl" data-solo="39" data-stage="20" data-label="Swirl / Flaps Off"><span class="opt-main"><span class="opt-name">Swirl / Flaps Off</span></span><span class="opt-price">$39 · +$20</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="MAF Off" data-key="maf" data-solo="45" data-stage="25" data-label="MAF Off"><span class="opt-main"><span class="opt-name">MAF Off</span></span><span class="opt-price">$45 · +$25</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="TVA Off" data-key="tva" data-solo="39" data-stage="20" data-label="TVA Off"><span class="opt-main"><span class="opt-name">TVA Off</span><span class="opt-sub">Throttle valve actuator</span></span><span class="opt-price">$39 · +$20</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Hotstart Fix" data-key="hotstart" data-solo="25" data-stage="15" data-label="Hotstart Fix"><span class="opt-main"><span class="opt-name">Hotstart Fix</span></span><span class="opt-price">$25 · +$15</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Sport Display Rescale" data-key="sportdisplay" data-solo="29" data-stage="15" data-label="Sport Display Rescale"><span class="opt-main"><span class="opt-name">Sport Display Rescale</span><span class="opt-sub">BMW / Mini</span></span><span class="opt-price">$29 · +$15</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Cold-Start Noise Off" data-key="coldstart" data-solo="35" data-stage="20" data-label="Cold-Start Noise Off"><span class="opt-main"><span class="opt-name">Cold-Start Noise Off</span></span><span class="opt-price">$35 · +$20</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Cylinder Deactivation Off" data-key="cyldeact" data-solo="49" data-stage="30" data-label="Cylinder Deactivation Off"><span class="opt-main"><span class="opt-name">Cylinder Deactivation Off</span><span class="opt-sub">ACT / COD / AFM / MDS</span></span><span class="opt-price">$49 · +$30</span></label>
-        </div>
-      </div>
-
-      <div class="opt-group">
-        <h4>C · Motorsport Options</h4>
-        <div class="opts">
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Pops and Bangs" data-key="pops" data-solo="59" data-stage="35" data-label="Pops &amp; Bangs"><span class="opt-main"><span class="opt-name">Pops &amp; Bangs</span><span class="opt-sub">Petrol</span></span><span class="opt-price">$59 · +$35</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Launch Control" data-key="launch" data-solo="59" data-stage="35" data-label="Launch Control"><span class="opt-main"><span class="opt-name">Launch Control</span></span><span class="opt-price">$59 · +$35</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Hardcut Limiter" data-key="hardcut" data-solo="49" data-stage="29" data-label="Hardcut Limiter"><span class="opt-main"><span class="opt-name">Hardcut Limiter</span><span class="opt-sub">Diesel</span></span><span class="opt-price">$49 · +$29</span></label>
-        </div>
-      </div>
-
-      <div class="opt-group">
-        <h4>D · Gearbox (TCU) — pick one</h4>
-        <p class="opt-note">The gearbox file is separate from the engine file.</p>
-        <div class="opts">
-          <label class="opt"><input type="radio" class="ttcu" name="ttcu" value="No TCU work" checked><span class="opt-main"><span class="opt-name">No TCU work</span></span><span class="opt-price">$0</span></label>
-          <label class="opt"><input type="radio" class="ttcu" name="ttcu" value="TCU Full Tune" data-solo="59" data-stage="49" data-label="TCU Full Tune"><span class="opt-main"><span class="opt-name">TCU Full Tune</span><span class="opt-sub">DSG / ZF 8HP / DCT — shift points, shift speed, torque limiters, clutch pressure</span></span><span class="opt-price">$59 · $49 w/ stage</span></label>
-          <label class="opt"><input type="radio" class="ttcu" name="ttcu" value="TCU Single Option" data-solo="35" data-stage="35" data-label="TCU Single Option"><span class="opt-main"><span class="opt-name">TCU Single Option</span><span class="opt-sub">Torque-limiter raise / launch / kickdown off</span></span><span class="opt-price">$35</span></label>
-        </div>
-      </div>
-
-      <label for="tn-car">Vehicle — year / make / model / engine / fuel / gearbox *</label>
-      <input id="tn-car" name="vehicle" type="text" required placeholder="e.g. 2020 VW Golf GTI, 2.0 TSI petrol, DSG">
-      <label for="tn-ecu">ECU type + HW / SW numbers *</label>
-      <input id="tn-ecu" name="ecu_details" type="text" required placeholder="e.g. Bosch MG1CS011, SW 1037551234 — a photo of the ECU label helps">
-      <label for="tn-tool">Tool used + read type *</label>
-      <input id="tn-tool" name="tool_read" type="text" required placeholder="e.g. KESS3, bench read · Autotuner, OBD read">
-      <label for="tn-dtc">DTC codes to remove (required if you ticked DTC Off)</label>
-      <input id="tn-dtc" name="dtc_codes" type="text" placeholder="e.g. P0401, P2463 — or note that a diagnostic report photo follows by email">
-      <label for="tn-hw">Hardware modifications (required for Stage 2 / Stage 3)</label>
-      <input id="tn-hw" name="hardware_mods" type="text" placeholder="e.g. downpipe, intercooler, intake — Stage 3 also needs datalogs">
-      <label for="tn-immo-case">Immo Off use case (required if you ticked Immo Off)</label>
-      <input id="tn-immo-case" class="timmo-case" name="immo_use_case" type="text" placeholder="e.g. donor ECU swap on the bench · motorsport build · all-keys-lost recovery">
-      <label for="tn-name">Your name *</label>
-      <input id="tn-name" name="name" type="text" required autocomplete="name">
-      <label for="tn-email">Your email *</label>
-      <input id="tn-email" name="email" type="email" required autocomplete="email">
-      <label for="tn-msg">Anything else we should know?</label>
-      <textarea id="tn-msg" name="message" rows="4"></textarea>
-
-      <label class="opt opt-confirm" style="margin-top:20px;"><input type="checkbox" class="tdel-confirm" name="delete_confirmation" value="Confirmed — deletes are for off-road / motorsport / export use only; customer accepts responsibility for local-law compliance"><span class="opt-main"><span class="opt-name">Delete confirmation (mandatory with any ◆ option)</span><span class="opt-sub">I confirm that any delete options I ticked are for a vehicle used off public roads, in motorsport, or for export to a market where they are permitted, and I am responsible for compliance with my local law.</span></span></label>
-
-      <div class="tune-total-box">
-        <div class="tune-total-line">Estimated total: <span class="tune-total-amount">$0</span></div>
-        <div class="tune-summary-text">No options selected yet.</div>
-        <p class="fine" style="margin-top:10px;">To start: the <b>$15 paid file diagnosis</b> — software identification and feasibility — credited in full toward this total when you proceed. We confirm the final fixed price after diagnosis, before any job payment. E85 flex-fuel conversion: quoted per job.</p>
-      </div>
-
-      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">Send a service request</a>
-      <p class="fine">Sending this form starts the paid diagnosis step — we reply by email with the $15 diagnosis payment link and confirm your final fixed price before any job payment is taken. Do <b>not</b> send any file yet: the upload route is revealed after payment.</p>
-    </form>
-
-    <div class="cards" style="margin-top:26px;">
-      <div class="card">
-        <h3>File Requirements</h3>
-        <ul>
-          <li>A complete original read of YOUR ECU — .bin / .ori / .mpc / .fls / .zip. No already-tuned files; if the car was tuned before, say so and the diagnosis will sort it out</li>
-          <li>Tool used + read type (OBD / Bench / Boot) — any professional tool: KESS3, Autotuner, FLEX, CMD, Dimsport, PCMFlash, FoxFlash, bFlash, K-TAG…</li>
-          <li>Vehicle + ECU details; a photo of the ECU label is accepted and encouraged</li>
-          <li>Stage 2: hardware modification list · Stage 3: datalogs are required before quoting</li>
-          <li>Immo Off: donor / original reads as applicable, plus the use-case field in the form</li>
-          <li>Need checksum correction only, with no other work? $15 as a standalone service</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Turnaround, Revisions &amp; Refunds</h3>
-        <ul>
-          <li>Standard files within 2 working hours — most within 30–60 minutes. Stage 2 / Stage 3 and unusual ECUs: same working day</li>
-          <li>Working hours: Saturday–Thursday, 09:00–21:00 Bahrain time (GMT+3). Orders paid outside hours are first in the queue next working morning</li>
-          <li>One revision included within 7 days of delivery, for drivability adjustments on the same vehicle and file</li>
-          <li>If our file is at fault and we cannot fix it: full refund of that job</li>
-          <li>An option that proves impossible on your software: that option refunded in full, the rest delivered</li>
-          <li>Corrupt, incomplete or already-modified original: the job converts to the $15 diagnosis outcome and the balance is refunded</li>
-          <li>Writing is done with your own tool at your risk — a bad write is not a bad file. We support write-back with notes and recovery guidance where the tool allows</li>
-        </ul>
-      </div>
-    </div>
-    <p class="fine" style="margin-top:16px;">Need the data side instead of a tune? SRS crash-data reset from your dump file, ECU file clone / transfer and file diagnosis live in our <a href="#file-services">Online File Services</a>. Have the physical module instead? See the mail-in service at the top of this page.</p>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="warn">
-      <h3>⚠ Ship the Control Module ONLY — Nothing Else</h3>
-      <p>The SRS <b>control module</b> (the electronic computer on its own) is ordinary electronics and ships worldwide as a normal parcel. The parts below are regulated dangerous goods (Class 9, UN3268) and must <b>never</b> be sent to us:</p>
-      <ul>
-        <li>Airbags or airbag inflators / cushions</li>
-        <li>Seat-belt pretensioners or complete seat belts</li>
-        <li>Steering wheels with an airbag fitted</li>
-        <li>Any module still attached to a pyrotechnic part</li>
-      </ul>
-      <p style="margin-top:10px;">A parcel arriving with a pyrotechnic part will be refused and returned at the sender's cost.</p>
-    </div>
-    <div class="card" style="margin-top:18px;">
-      <h3>What a Reset / Clone Does NOT Do</h3>
-      <ul>
-        <li>A reset clears the module's memory — it does not repair deployed airbags, fired pretensioners, damaged impact sensors or wiring faults</li>
-        <li>Modules with burnt or water-damaged electronics move to hardware repair, quoted after inspection — you may decline and pay only the $25 bench fee</li>
-        <li>Cloning cannot repair a donor ECU with hardware faults, and cannot fix mechanical or wiring problems on the vehicle</li>
-        <li>Some vehicles may still need a key relearn or adaptation after installation — we tell you for your model before you order, not after</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <h2>Frequently Asked <span class="gold">Questions</span></h2>
-    <p class="sec-sub"></p>
-    <details>
-      <summary>Why is your address not shown on this page?</summary>
-      <p>For the security of customers' modules, our shipping address is sent to you immediately after payment, matched to your shipping method (postal or express courier). It is never published anywhere.</p>
-    </details>
-    <details>
-      <summary>What do I write on the customs form?</summary>
-      <p>Write: "Used auto part for repair and return" and declare the module's honest used value. Single repair modules declared under BHD 100 in value generally clear Bahrain customs without duty or VAT. On the return leg, check your own country's rule for goods returning after repair.</p>
-    </details>
-    <details>
-      <summary>Who pays for shipping?</summary>
-      <p>You pay shipping both ways, which is the standard in this trade: inbound at your own cost with any carrier you choose, and return shipping charged at payment by zone (see the table above). Trade customers may instead provide a prepaid return label or courier account number.</p>
-    </details>
-    <details>
-      <summary>What if my module turns out to be unrepairable?</summary>
-      <p>We retain the $25 bench fee stated up front, refund the balance, and return the module at your shipping cost. If a no-read ECU's data cannot be recovered, the same rule applies — you pay only the bench fee.</p>
-    </details>
-    <details>
-      <summary>What warranty do I get?</summary>
-      <p>12 months on our work. If the same crash codes return because of our reset, we redo the reset free — you cover shipping. Programming work carries the same 12-month warranty on the programming itself.</p>
-    </details>
-    <details>
-      <summary>How should I pack the module?</summary>
-      <p>Anti-static bag plus padding, module only (see the exclusions above). Put your name, order number and return address inside the box, and send us the tracking number once shipped.</p>
-    </details>
-    <details>
-      <summary>Do you support my car?</summary>
-      <p>Support depends on the exact module, not just the car brand. Send us a photo of the module label and your vehicle details before ordering — we confirm support before you pay or ship anything.</p>
-    </details>
-    <details>
-      <summary>Can you work from a file instead of the physical module?</summary>
-      <p>Yes — see our <a href="#file-services">Online File Services</a>. If you have a programmer tool and can read the EEPROM/MCU dump yourself, you send us the file after payment and we return the edited file by email, usually the same working day. No shipping, no customs. If you cannot read the file, the mail-in service above is the right route.</p>
-    </details>
-    <details>
-      <summary>What happens to my files afterwards?</summary>
-      <p>Your files are your property. We use them only for the service you ordered, and we delete the original and edited files from our systems 30 days after delivery unless you ask us to keep them for warranty support. We never share or reuse customer files.</p>
-    </details>
-  </div>
-</section>
-
-<section class="alt ar" id="arabic" lang="ar">
-  <div class="wrap">
-    <h2>خدمة البريد العالمية — <span class="gold">بالعربية</span></h2>
-    <p class="sec-sub">خدمة إعادة ضبط كمبيوتر الإيرباق (SRS) واستنساخ كمبيوترات السيارات (ECU) بالبريد من أي مكان في العالم — «أدفانس تشيك أب»، البحرين. هذه خدمة إصلاح لقطعتك أنت، وليست بيع قطعة.</p>
-    <div class="cards">
-      <div class="card">
-        <h3>إعادة ضبط كمبيوتر الإيرباق SRS</h3>
-        <div class="price-line">54$ <small>قياسي · أنواع MCU / تبديل الشريحة بسعر 69$</small></div>
-        <ul>
-          <li>مسح كامل لبيانات الحادث والأعطال المسجلة على طاولة العمل</li>
-          <li>يعود إليك نفس كمبيوترك — تركّب ويشتغل مباشرة دون برمجة عند الوكيل</li>
-          <li>فحص عمل الكمبيوتر قبل الإرجاع</li>
-          <li>التنفيذ خلال 24 ساعة من وصول القطعة (مدة الشحن إضافية)</li>
-          <li>صورة تأكيد عند الاستلام وعند الإرجاع</li>
-          <li>ضمان 12 شهرًا على عملنا في إعادة الضبط</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>استنساخ وبرمجة كمبيوترات ECU</h3>
-        <div class="price-line">99$ <small>استنساخ قياسي · برمجة VIN بسعر 84$</small></div>
-        <ul>
-          <li>نقل البيانات كاملة من كمبيوترك الأصلي إلى البديل — بما فيها الإيموبلايزر ورقم الشاصي</li>
-          <li>يعود البديل جاهزًا للتركيب والتشغيل في أغلب السيارات — دون زيارة الوكيل</li>
-          <li>الأصلي لا يتواصل أو محترق؟ استرجاع البيانات يبدأ من 159$ ويُسعّر حتى 219$ حسب الحالة بعد الفحص</li>
-          <li>فحص على طاولة العمل قبل الإرجاع مع صور تأكيد</li>
-          <li>التنفيذ خلال 24–48 ساعة من الوصول</li>
-          <li>ضمان 12 شهرًا على عملنا في البرمجة</li>
-        </ul>
-      </div>
-    </div>
-
-    <h2 style="margin-top:38px;">الأسعار <span class="gold">كاملة (دولار)</span></h2>
-    <div class="tbl-wrap">
-      <table>
-        <tr><th>الخدمة</th><th>التفاصيل</th><th>السعر</th></tr>
-        <tr><td>إعادة ضبط SRS — قياسي</td><td>مسح بيانات الحادث والأعطال + فحص العمل</td><td class="price">54$</td></tr>
-        <tr><td>إعادة ضبط SRS — نوع MCU</td><td>كمبيوترات تحتاج شغلًا على الشريحة</td><td class="price">69$</td></tr>
-        <tr><td>إصلاح عطل مادي في وحدة SRS</td><td>تآكل أو حرق أو إصلاح سابق خاطئ — يُسعّر بعد الفحص، ورسم الفحص يُخصم عند الإصلاح</td><td class="price">تسعير</td></tr>
-        <tr><td>استنساخ ECU — قياسي</td><td>الأصلي يُقرأ طبيعيًا؛ نقل كامل للبيانات إلى البديل</td><td class="price">99$</td></tr>
-        <tr><td>برمجة VIN / تجهيز كمبيوتر</td><td>برمجة دون استنساخ</td><td class="price">84$</td></tr>
-        <tr><td>استرجاع كمبيوتر لا يقرأ / محترق</td><td>استرجاع البيانات من الشريحة — من 159$ حتى 219$ حسب الحالة، بعد الفحص</td><td class="price">159$+</td></tr>
-        <tr><td>رسم الفحص (Bench Fee)</td><td>يُحتفظ به فقط إذا ثبت أن القطعة غير قابلة للإصلاح — ويُرد الباقي</td><td class="price">25$</td></tr>
-        <tr><td>شغل إيموبلايزر / بيانات مفاتيح</td><td>الكمبيوتر + المفتاح — يُسعّر لكل شغل</td><td class="price">من 99$</td></tr>
-      </table>
-    </div>
-
-    <h2 style="margin-top:38px;">شحن الإرجاع <span class="gold">حسب المنطقة</span></h2>
-    <p class="sec-sub">يُحتسب عند الدفع حسب المنطقة. سعر القطعة الواحدة يغطي كمبيوترًا واحدًا (شغل SRS وVIN)، وسعر القطعتين يغطي استنساخ ECU والاسترجاع حيث يرجع لك الكمبيوتران معًا. شحن قطعتك <b>إلينا</b> دائمًا على حسابك — هذا الجدول لشحن الإرجاع فقط.</p>
-    <div class="tbl-wrap">
-      <table>
-        <tr><th>المنطقة</th><th>قطعة واحدة</th><th>قطعتان</th></tr>
-        <tr><td>داخل البحرين</td><td class="price">10$</td><td class="price">16$</td></tr>
-        <tr><td>دول الخليج (السعودية، الإمارات، الكويت، قطر، عُمان)</td><td class="price">20$</td><td class="price">28$</td></tr>
-        <tr><td>الشرق الأوسط / مصر / بلاد الشام</td><td class="price">36$</td><td class="price">58$</td></tr>
-        <tr><td>أوروبا / بريطانيا</td><td class="price">48$</td><td class="price">75$</td></tr>
-        <tr><td>أمريكا / كندا</td><td class="price">62$</td><td class="price">95$</td></tr>
-        <tr><td>بقية العالم</td><td class="price" colspan="2">يُسعّر لكل طلب</td></tr>
-      </table>
-    </div>
-
-    <h2 style="margin-top:38px;">كيف تمشي <span class="gold">العملية؟</span></h2>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><h4>راسلنا أولًا</h4><p>أرسل نوع السيارة وموديلها وسنتها، وصورة ملصق الكمبيوتر (رقم القطعة)، ورقم الشاصي لشغل الكمبيوترات.</p></div>
-      <div class="step"><div class="num">2</div><h4>فحص الجدوى</h4><p>نؤكد لك: مدعوم، أو غير مدعوم، أو مدعوم بشروط. لا نرسل رابط دفع لشغل غير مؤكد.</p></div>
-      <div class="step"><div class="num">3</div><h4>ادفع</h4><p>ادفع سعر الخدمة + شحن الإرجاع لمنطقتك. وصول الدفع هو ما يفتح الخطوة التالية.</p></div>
-      <div class="step"><div class="num">4</div><h4>يصلك العنوان</h4><p>يصلك عنوان الشحن وتعليمات التغليف فورًا، حسب وسيلة شحنك (بريد أو شركة شحن سريع).</p></div>
-      <div class="step"><div class="num">5</div><h4>اشحن القطعة</h4><p>اشحن على حسابك وأرسل لنا رقم التتبع. نؤكد الاستلام في نفس اليوم.</p></div>
-    </div>
-
-    <h2 style="margin-top:38px;">خدمات الملفات <span class="gold">أونلاين — بدون شحن</span></h2>
-    <p class="sec-sub">عندك جهاز برمجة وتقدر تقرأ ملف الذاكرة بنفسك؟ أرسل لنا <b>الملف</b> أونلاين بدل القطعة. نعدّل عليه ونرجّعه لك بالإيميل — تسليم رقمي، بدون شحن وبدون جمارك وبدون انتظار. هذه خدمة من فني إلى فني: أنت تقرأ الملف، ونحن نشتغل على البيانات، وأنت تكتب الملف راجعًا بجهازك.</p>
-    <div class="cards">
-      <div class="card">
-        <h3>أ · تصفير بيانات الحادث SRS — من ملف الذاكرة</h3>
-        <div class="price-line">25$ <small>سعر ثابت — مؤكَّد قبل أن تدفع</small></div>
-        <ul>
-          <li>تقرأ ملف ذاكرة (EEPROM / MCU) كمبيوتر الإيرباق بجهازك وترسل لنا الملف</li>
-          <li>نمسح بيانات الحادث والأعطال المسجلة من البيانات — والكمبيوتر ما يغادر ورشتك أبدًا</li>
-          <li>يرجع لك الملف المعدّل بالإيميل، جاهزًا لتكتبه بجهازك</li>
-          <li>أرسل القراءة الأصلية الكاملة — لا قراءة جزئية ولا ملفًا سبق تعديله</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>ب · استنساخ / نقل ملف ECU</h3>
-        <div class="price-line">49$ <small>سعر ثابت — مؤكَّد قبل أن تدفع</small></div>
-        <ul>
-          <li>أرسل ملفين: قراءة الكمبيوتر الأصلي وقراءة الكمبيوتر البديل / الهدف</li>
-          <li>ننقل بيانات الإيموبلايزر ورقم الشاصي والإعدادات من الملف الأصلي إلى ملف الهدف</li>
-          <li>يرجع لك ملف الهدف المعدّل بالإيميل — تكتبه على البديل وتركّبه</li>
-          <li>اذكر رقمي القطعتين وبيانات السيارة مع طلبك</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>ج · فحص / تشخيص ملف ECU</h3>
-        <div class="price-line">15$ <small>تُخصم كاملة من سعر الإصلاح إذا أكملت الشغل عندنا</small></div>
-        <ul>
-          <li>أرسل ملف ذاكرة واشرح العطل أو أكواد الأعطال التي تلاحقها</li>
-          <li>نفحص الملف بحثًا عن تلف أو مشاكل في المجموع الاختباري (Checksum) أو أعطال في البيانات، ونبلّغك بالنتيجة</li>
-          <li>إجابة صريحة إذا لم يكن العطل في الملف — الفحص تشخيص وليس إصلاحًا</li>
-          <li>إذا أمكن إصلاح الملف، نسعّر الإصلاح منفصلًا قبل أي شغل</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>د · إلغاء إيموبلايزر / تجهيز ملف Virgin</h3>
-        <div class="price-line">39$ <small>سعر ثابت — مؤكَّد قبل أن تدفع</small></div>
-        <ul>
-          <li>أرسل قراءة كمبيوترك — نجهّز لك من بياناتك ملف إلغاء إيموبلايزر أو ملف Virgin (حالة المصنع)</li>
-          <li>لتبديل الكمبيوترات واسترجاع حالات فقدان كل المفاتيح وشغل التجهيز على طاولة العمل، حيث يجب حذف بيانات الإيموبلايزر أو إعادة ضبطها</li>
-          <li>يرجع لك الملف المعدّل بالإيميل، جاهزًا لتكتبه بجهازك</li>
-          <li>اذكر رقم قطعة الكمبيوتر وبيانات السيارة مع طلبك</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>ما الذي تحتاجه قبل الطلب؟</h3>
-        <ul>
-          <li>جهاز برمجة / قراءة ذواكر يستطيع قراءة ذاكرة كمبيوترك — وكتابتها لاحقًا (أجهزة طاولة العمل الشائعة لشغل SRS وECU)</li>
-          <li>رقم القطعة الدقيق من ملصق الكمبيوتر، وسنة السيارة ونوعها وموديلها</li>
-          <li>مهارة أساسية في التعامل مع الشرائح أو المشابك إذا تعذّرت القراءة داخل الدائرة</li>
-          <li>ما تقدر تقرأ الملف بنفسك؟ استخدم خدمة البريد أعلاه — نفس طاولة العمل ونفس ضمان 12 شهرًا على عملنا</li>
-        </ul>
-      </div>
-    </div>
-
-    <h2 style="margin-top:38px;">كيف تمشي <span class="gold">خدمة الملفات؟</span></h2>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><h4>عبّئ نموذج الطلب</h4><p>عبّئ النموذج تحت ببيانات السيارة ورقم القطعة والخدمة المطلوبة. لا ترسل أي ملف الآن.</p></div>
-      <div class="step"><div class="num">2</div><h4>الجدوى + عرض السعر</h4><p>نرد عليك بالإيميل: مدعوم أو لا، والسعر الدقيق. لا دفع على شغل غير مؤكد.</p></div>
-      <div class="step"><div class="num">3</div><h4>ادفع</h4><p>ادفع السعر المعروض. وصول الدفع هو ما يفتح خطوة الرفع.</p></div>
-      <div class="step"><div class="num">4</div><h4>ارفع ملفك</h4><p>نرسل لك بالإيميل طريقة الرفع: ردّ بالمرفق، أو أرسل رابط WeTransfer / Google Drive للملفات الكبيرة.</p></div>
-      <div class="step"><div class="num">5</div><h4>يرجع الملف المعدّل</h4><p>يصلك ملفك المعدّل بالإيميل — غالبًا في نفس يوم العمل. اكتبه راجعًا وركّب وجرّب.</p></div>
-    </div>
-    <p class="fine">مدة التنفيذ: أغلب شغل الملفات يخلص في نفس يوم العمل الذي يصلنا فيه ملف مقروء. ملفاتك ملكك: نستخدمها فقط للخدمة التي طلبتها، ونحذف الملف الأصلي والمعدّل من أنظمتنا بعد 30 يومًا من التسليم ما لم تطلب إبقاءها لدعم الضمان، ولا نشارك ملفات العملاء ولا نعيد استخدامها أبدًا.</p>
-
-    <!-- نقطة نهاية Google Form: تصل الطلبات إلى بريد الخدمة. أول إرسال يطلق إيميل تفعيل لمرة واحدة إلى ذلك البريد —
-         يجب النقر على رابط التفعيل مرة واحدة قبل أن تبدأ الطلبات بالوصول. التفاصيل الكاملة في upload-flow.md بنفس المجلد. -->
-    <form class="req-form" onsubmit="return false;">
-      <input type="hidden" name="_subject" value="طلب خدمة ملفات جديد — موقع Advance Checkup">
-      <input type="hidden" name="_template" value="table">
-      <label for="fs-name-ar">اسمك *</label>
-      <input id="fs-name-ar" name="name" type="text" required autocomplete="name">
-      <label for="fs-email-ar">بريدك الإلكتروني *</label>
-      <input id="fs-email-ar" name="email" type="email" required autocomplete="email">
-      <label for="fs-car-ar">السيارة — السنة / النوع / الموديل *</label>
-      <input id="fs-car-ar" name="vehicle" type="text" required placeholder="مثال: تويوتا كامري 2019">
-      <label for="fs-part-ar">رقم قطعة الكمبيوتر (من الملصق) *</label>
-      <input id="fs-part-ar" name="part_number" type="text" required>
-      <label for="fs-service-ar">الخدمة المطلوبة *</label>
-      <select id="fs-service-ar" name="service" required>
-        <option value="">— اختر —</option>
-        <option>تصفير بيانات حادث SRS من ملف ذاكرة</option>
-        <option>استنساخ / نقل ملف ECU</option>
-        <option>فحص / تشخيص ملف ECU</option>
-        <option>مو متأكد — انصحني</option>
-      </select>
-      <label for="fs-msg-ar">أي شيء آخر لازم نعرفه؟ (رقم الشاصي، أكواد الأعطال، شنو صار)</label>
-      <textarea id="fs-msg-ar" name="message" rows="4"></textarea>
-      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">أرسل طلب خدمة</a>
-      <p class="fine">لا ترفق ولا ترسل أي ملف الآن — نرد عليك بالإيميل بعرض السعر أولًا، وطريقة الرفع تجيك بعد الدفع. تفضّل الإيميل المباشر؟ راسلنا على: <a href="mailto:advancecheckup.bh@outlook.com">advancecheckup.bh@outlook.com</a></p>
-    </form>
-
-    <div id="tuning-ar">
-    <h2 style="margin-top:38px;">خدمات <span class="gold">ملفات التيون</span> — يكتبها معدّ بشري</h2>
-    <p class="sec-sub">ملفات تيون يكتبها معدّ بشري — لا بوت قواعد بيانات. كل ملف يُبنى على قراءتك الأصلية أنت، ويُفحص يدويًا، ويُسلَّم بعد تصحيح المجموع الاختباري (Checksum) جاهزًا للكتابة. سيارات الخليج، وإصدارات البرامج الغريبة، والملفات التي ترفضها الخدمات الآلية بعبارة «لا تطابق» — هذا بالضبط هو الشغل الذي يستحق فيه البشري أجره.</p>
-
-    <div class="legal">
-      <h3>⚖ خيارات الحذف: استخدام خارج الطرق / سباقات / تصدير فقط</h3>
-      <p>خيارات حذف DPF وEGR وAdBlue/SCR وOPF/GPF وNOx وحساس الأكسجين Lambda/O2 (معلّمة بـ◆ في نموذج الطلب) تُقدَّم <b>حصريًا</b> لسيارات تُستخدم خارج الطرق العامة، أو في رياضة السيارات، أو للتصدير إلى أسواق تسمح بها. تعطيل أنظمة الانبعاثات في سيارة تسير على الطرق العامة مخالف للقانون في دول كثيرة، ومسؤولية الالتزام بقانون بلدك عليك أنت. خيارات الحذف تشترط مربع التأكيد في نموذج الطلب — ولا يمكن طلبها بدونه.</p>
-    </div>
-
-    <div class="cards">
-      <div class="card">
-        <h3>ليش بشري مو بوت؟</h3>
-        <ul>
-          <li>خبير معروف بالاسم ومسؤول عن شغله يبني كل ملف ويفحصه بيده — تتعامل مع الشخص الذي صنع ملفك</li>
-          <li>معايرات سوق الخليج ووقوده وحرارته تختلف عن ملفات أوروبا التي تتدرب عليها البوتات — ونحن نشتغل على هذه الكمبيوترات يوميًا على طاولة العمل</li>
-          <li>إصدارات البرامج الغريبة التي ترفضها مطابقة التوقيعات هي شغلنا الطبيعي، لا طريق مسدود</li>
-          <li>دعم بالعربية والإنجليزية، في ساعات عمل الخليج، من المعدّ نفسه</li>
-          <li>اجمع التيون مع شغل الإيموبلايزر أو الاستنساخ أو ملفات الإيرباق في طلب واحد — سقف واحد وخبير واحد</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>مشمول مع كل ملف</h3>
-        <ul>
-          <li>تصحيح المجموع الاختباري (Checksum) — مشمول في كل ملف، جاهز للكتابة؛ لا يُباع عندنا كإضافة أبدًا</li>
-          <li>فحص ملفك مقابل الأصلي قبل التسليم</li>
-          <li>ملاحظات كتابة تسرد كل خيار مطبق، واحدًا واحدًا</li>
-          <li>تعديل واحد مشمول خلال 7 أيام من التسليم — لضبط القيادة على نفس السيارة والملف</li>
-          <li>نحتفظ بملفك الأصلي والمُسلَّم في سجلنا، فيبدأ أي تعديل أو طلب مكرر من تاريخ الشغل لا من الصفر</li>
-        </ul>
-      </div>
-    </div>
-
-    <h2 style="margin-top:38px;">كيف تمشي <span class="gold">خدمة التيون؟</span></h2>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><h4>ابنِ ملفك</h4><p>ضع علامات على خياراتك في النموذج تحت — المجموع التقديري يتحدث مباشرة وأنت تختار. لا رفع ملف في هذه الخطوة.</p></div>
-      <div class="step"><div class="num">2</div><h4>تشخيص مدفوع — 15$</h4><p>نحدد برنامج كمبيوترك، ونؤكد إمكانية كل خيار اخترته، ونثبّت السعر النهائي. الـ15$ تُخصم كاملة من سعر شغلك.</p></div>
-      <div class="step"><div class="num">3</div><h4>ادفع</h4><p>نرسل لك رابط دفع PayPal بالمجموع المؤكد بعد خصم التشخيص. لا يبدأ أي شغل قبل وصول الدفع.</p></div>
-      <div class="step"><div class="num">4</div><h4>تنكشف طريقة الرفع</h4><p>بعد الدفع نرسل لك بالإيميل طريقة الرفع: ردّ بقراءتك الأصلية مرفقة، أو أرسل رابط WeTransfer / Drive للملفات الكبيرة.</p></div>
-      <div class="step"><div class="num">5</div><h4>التسليم + نافذة التعديل</h4><p>يرجع ملفك بالإيميل مع ملاحظات الكتابة — الملفات القياسية خلال ساعتَي عمل. وتعديل واحد مشمول خلال 7 أيام.</p></div>
-    </div>
-
-    <form class="req-form tune-form" onsubmit="return false;"
-      data-included-word="مشمول" data-none-word="ما اخترت أي خيار بعد." data-quote-word="ابتداءً من" data-cur-suffix="1"
-      data-msg-del="اخترت خيار حذف (◆). لازم تفعّل مربع تأكيد الاستخدام خارج الطرق / السباقات / التصدير في آخر النموذج قبل الإرسال."
-      data-msg-immo="طلبات Immo Off تشترط حقل حالة الاستخدام — اكتب لنا الغرض من الملف (تبديل كمبيوتر بديل، شغل طاولة، سيارة سباقات…).">
-      <input type="hidden" name="_subject" value="طلب ملف تيون جديد — موقع Advance Checkup">
-      <input type="hidden" name="_template" value="table">
-      <input type="hidden" name="tuning_selection" class="tune-summary-field" value="">
-      <input type="hidden" name="estimated_total" class="tune-total-field" value="">
-
-      <h3 style="color:#fff;font-size:20px;line-height:1.35;">ابنِ ملفك — السعر مباشر</h3>
-      <p class="fine" style="margin-top:6px;">الأسعار لكل ملف كمبيوتر / قير، بالدولار. القراءة والكتابة بجهازك وبشغلك. تصحيح المجموع الاختباري مشمول في كل ملف.</p>
-
-      <div class="opt-group">
-        <h4>أ · التيون — اختر واحدًا</h4>
-        <p class="opt-note">إلغاء حد السرعة (Vmax) وإلغاء مراقبة العزم (TMoff) مشمولان مع Stage 1 وStage 2 وحزمة الديزل، حيث يدعمها البرنامج.</p>
-        <div class="opts">
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="بدون تيون" data-price="0" checked><span class="opt-main"><span class="opt-name">بدون تيون</span><span class="opt-sub">حلول وخيارات فقط</span></span><span class="opt-price">0$</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="ECO Tuning" data-price="59" data-hasstage="1" data-label="ECO Tuning"><span class="opt-main"><span class="opt-name">ECO Tuning</span><span class="opt-sub">معايرة اقتصاد / سلاسة قيادة</span></span><span class="opt-price">59$</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 1 — ديزل" data-price="59" data-hasstage="1" data-label="Stage 1 — ديزل"><span class="opt-main"><span class="opt-name">Stage 1 — ديزل</span><span class="opt-sub">قطع أصلية · Vmax وTMoff مشمولان حيث يدعمها البرنامج</span></span><span class="opt-price">59$</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 1 — بنزين" data-price="79" data-hasstage="1" data-label="Stage 1 — بنزين"><span class="opt-main"><span class="opt-name">Stage 1 — بنزين</span><span class="opt-sub">قطع أصلية · Vmax وTMoff مشمولان حيث يدعمها البرنامج</span></span><span class="opt-price">79$</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 2" data-price="129" data-hasstage="1" data-label="Stage 2"><span class="opt-main"><span class="opt-name">Stage 2</span><span class="opt-sub">قائمة التعديلات المادية مطلوبة تحت · Vmax وTMoff مشمولان</span></span><span class="opt-price">129$</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="حزمة الديزل (Stage 1 + DPF + EGR)" data-price="99" data-hasstage="1" data-bundle="dpf,egr" data-label="حزمة الديزل — Stage 1 + حذف DPF + حذف EGR"><span class="opt-main"><span class="opt-name">حزمة الديزل: Stage 1 + DPF + EGR</span><span class="opt-sub">حزمة الديزل الأساسية · Vmax وTMoff مشمولان</span></span><span class="opt-price">99$</span></label>
-          <label class="opt"><input type="radio" class="tstage" name="tstage" value="Stage 3 / مخصص" data-price="199" data-hasstage="1" data-quote="1" data-label="Stage 3 / مخصص"><span class="opt-main"><span class="opt-name">Stage 3 / مخصص</span><span class="opt-sub">تيربو كبير، بخاخات، نظام وقود — يُبنى من سجلات بياناتك؛ السعر النهائي بعد التشخيص</span></span><span class="opt-price">ابتداءً من 199$</span></label>
-        </div>
-      </div>
-
-      <div class="opt-group">
-        <h4>ب · الحلول — إصلاحات وحذف</h4>
-        <p class="opt-note">الأسعار المعروضة: السعر منفردًا · السعر عند إضافته إلى ستيج. ◆ = خيار حذف — استخدام خارج الطرق / سباقات / تصدير فقط؛ والتأكيد في آخر النموذج إلزامي.</p>
-        <div class="opts">
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="DTC Off" data-key="dtc" data-solo="35" data-stage="20" data-label="DTC Off"><span class="opt-main"><span class="opt-name">DTC Off</span><span class="opt-sub">حذف انتقائي لين 5 أكواد — اكتبها تحت · +10$ لكل 5 أكواد إضافية</span></span><span class="opt-price">35$ · +20$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="DPF Off" data-key="dpf" data-solo="45" data-stage="25" data-label="DPF Off"><span class="opt-main"><span class="opt-name">DPF Off ◆</span><span class="opt-sub">حذف — خارج الطرق / سباقات / تصدير فقط</span></span><span class="opt-price">45$ · +25$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="EGR Off" data-key="egr" data-solo="45" data-stage="25" data-label="EGR Off"><span class="opt-main"><span class="opt-name">EGR Off ◆</span><span class="opt-sub">حذف — خارج الطرق / سباقات / تصدير فقط</span></span><span class="opt-price">45$ · +25$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="AdBlue / SCR Off" data-key="adblue" data-solo="65" data-stage="35" data-label="AdBlue / SCR Off"><span class="opt-main"><span class="opt-name">AdBlue / SCR Off ◆</span><span class="opt-sub">حذف — خارج الطرق / سباقات / تصدير فقط</span></span><span class="opt-price">65$ · +35$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="OPF / GPF Off" data-key="opf" data-solo="55" data-stage="30" data-label="OPF / GPF Off"><span class="opt-main"><span class="opt-name">OPF / GPF Off ◆</span><span class="opt-sub">حذف فلتر جسيمات البنزين — خارج الطرق / سباقات / تصدير فقط</span></span><span class="opt-price">55$ · +30$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="NOx Off" data-key="nox" data-solo="39" data-stage="20" data-label="NOx Off"><span class="opt-main"><span class="opt-name">NOx Off ◆</span><span class="opt-sub">حذف — خارج الطرق / سباقات / تصدير فقط</span></span><span class="opt-price">39$ · +20$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-del" name="options" value="Lambda / O2 (Decat) Off" data-key="lambda" data-solo="39" data-stage="20" data-label="Lambda / O2 (Decat) Off"><span class="opt-main"><span class="opt-name">Lambda / O2 (Decat) Off ◆</span><span class="opt-sub">حذف — خارج الطرق / سباقات / تصدير فقط</span></span><span class="opt-price">39$ · +20$</span></label>
-          <label class="opt"><input type="checkbox" class="topt topt-immo" name="options" value="Immo Off" data-key="immo" data-solo="49" data-stage="30" data-label="Immo Off"><span class="opt-main"><span class="opt-name">Immo Off</span><span class="opt-sub">حقل حالة الاستخدام تحت إلزامي لهذا الخيار</span></span><span class="opt-price">49$ · +30$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Vmax Off" data-key="vmax" data-solo="35" data-stage="0" data-label="Vmax Off"><span class="opt-main"><span class="opt-name">Vmax Off</span><span class="opt-sub">إلغاء حد السرعة · مشمول مع أي ستيج</span></span><span class="opt-price">35$ · مشمول</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Torque Monitoring Off" data-key="tmoff" data-solo="29" data-stage="0" data-label="Torque Monitoring Off"><span class="opt-main"><span class="opt-name">Torque Monitoring Off</span><span class="opt-sub">إلغاء مراقبة العزم · مشمول مع أي ستيج</span></span><span class="opt-price">29$ · مشمول</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Start-Stop Off" data-key="startstop" data-solo="29" data-stage="15" data-label="Start-Stop Off"><span class="opt-main"><span class="opt-name">Start-Stop Off</span></span><span class="opt-price">29$ · +15$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Swirl / Flaps Off" data-key="swirl" data-solo="39" data-stage="20" data-label="Swirl / Flaps Off"><span class="opt-main"><span class="opt-name">Swirl / Flaps Off</span></span><span class="opt-price">39$ · +20$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="MAF Off" data-key="maf" data-solo="45" data-stage="25" data-label="MAF Off"><span class="opt-main"><span class="opt-name">MAF Off</span></span><span class="opt-price">45$ · +25$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="TVA Off" data-key="tva" data-solo="39" data-stage="20" data-label="TVA Off"><span class="opt-main"><span class="opt-name">TVA Off</span><span class="opt-sub">صمام الخانق (Throttle Valve)</span></span><span class="opt-price">39$ · +20$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Hotstart Fix" data-key="hotstart" data-solo="25" data-stage="15" data-label="Hotstart Fix"><span class="opt-main"><span class="opt-name">Hotstart Fix</span><span class="opt-sub">إصلاح صعوبة التشغيل على الساخن</span></span><span class="opt-price">25$ · +15$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Sport Display Rescale" data-key="sportdisplay" data-solo="29" data-stage="15" data-label="Sport Display Rescale"><span class="opt-main"><span class="opt-name">Sport Display Rescale</span><span class="opt-sub">BMW / Mini</span></span><span class="opt-price">29$ · +15$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Cold-Start Noise Off" data-key="coldstart" data-solo="35" data-stage="20" data-label="Cold-Start Noise Off"><span class="opt-main"><span class="opt-name">Cold-Start Noise Off</span><span class="opt-sub">إلغاء ضجيج التشغيل البارد</span></span><span class="opt-price">35$ · +20$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Cylinder Deactivation Off" data-key="cyldeact" data-solo="49" data-stage="30" data-label="Cylinder Deactivation Off"><span class="opt-main"><span class="opt-name">Cylinder Deactivation Off</span><span class="opt-sub">ACT / COD / AFM / MDS</span></span><span class="opt-price">49$ · +30$</span></label>
-        </div>
-      </div>
-
-      <div class="opt-group">
-        <h4>ج · خيارات رياضة السيارات</h4>
-        <div class="opts">
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Pops and Bangs" data-key="pops" data-solo="59" data-stage="35" data-label="Pops &amp; Bangs"><span class="opt-main"><span class="opt-name">Pops &amp; Bangs</span><span class="opt-sub">بنزين</span></span><span class="opt-price">59$ · +35$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Launch Control" data-key="launch" data-solo="59" data-stage="35" data-label="Launch Control"><span class="opt-main"><span class="opt-name">Launch Control</span></span><span class="opt-price">59$ · +35$</span></label>
-          <label class="opt"><input type="checkbox" class="topt" name="options" value="Hardcut Limiter" data-key="hardcut" data-solo="49" data-stage="29" data-label="Hardcut Limiter"><span class="opt-main"><span class="opt-name">Hardcut Limiter</span><span class="opt-sub">ديزل</span></span><span class="opt-price">49$ · +29$</span></label>
-        </div>
-      </div>
-
-      <div class="opt-group">
-        <h4>د · القير (TCU) — اختر واحدًا</h4>
-        <p class="opt-note">ملف القير منفصل عن ملف المحرك.</p>
-        <div class="opts">
-          <label class="opt"><input type="radio" class="ttcu" name="ttcu" value="بدون شغل قير" checked><span class="opt-main"><span class="opt-name">بدون شغل قير</span></span><span class="opt-price">0$</span></label>
-          <label class="opt"><input type="radio" class="ttcu" name="ttcu" value="TCU Full Tune" data-solo="59" data-stage="49" data-label="TCU Full Tune"><span class="opt-main"><span class="opt-name">TCU Full Tune</span><span class="opt-sub">DSG / ZF 8HP / DCT — نقاط التبديل، سرعة التبديل، حدود العزم، ضغط الكلتش</span></span><span class="opt-price">59$ · 49$ مع ستيج</span></label>
-          <label class="opt"><input type="radio" class="ttcu" name="ttcu" value="TCU Single Option" data-solo="35" data-stage="35" data-label="TCU Single Option"><span class="opt-main"><span class="opt-name">TCU Single Option</span><span class="opt-sub">رفع حد العزم / لانش / إلغاء التنزيل الإجباري (Kickdown)</span></span><span class="opt-price">35$</span></label>
-        </div>
-      </div>
-
-      <label for="tn-car-ar">السيارة — السنة / النوع / الموديل / المحرك / الوقود / القير *</label>
-      <input id="tn-car-ar" name="vehicle" type="text" required placeholder="مثال: فولكس واجن جولف GTI 2020، بنزين 2.0 TSI، قير DSG">
-      <label for="tn-ecu-ar">نوع الكمبيوتر + أرقام HW/SW *</label>
-      <input id="tn-ecu-ar" name="ecu_details" type="text" required placeholder="مثال: Bosch MG1CS011، SW 1037551234 — وصورة ملصق الكمبيوتر تساعد">
-      <label for="tn-tool-ar">الجهاز المستخدم + نوع القراءة *</label>
-      <input id="tn-tool-ar" name="tool_read" type="text" required placeholder="مثال: KESS3 قراءة طاولة · Autotuner قراءة OBD">
-      <label for="tn-dtc-ar">أكواد الأعطال المطلوب حذفها (إلزامي إذا اخترت DTC Off)</label>
-      <input id="tn-dtc-ar" name="dtc_codes" type="text" placeholder="مثال: P0401، P2463 — أو اكتب أن صورة تقرير الفحص بتوصلك بالإيميل">
-      <label for="tn-hw-ar">قائمة التعديلات المادية (إلزامية لـ Stage 2 / Stage 3)</label>
-      <input id="tn-hw-ar" name="hardware_mods" type="text" placeholder="مثال: داون بايب، إنتركولر، فلتر — وStage 3 تحتاج سجلات بيانات أيضًا">
-      <label for="tn-immo-case-ar">حالة استخدام Immo Off (إلزامية إذا اخترت Immo Off)</label>
-      <input id="tn-immo-case-ar" class="timmo-case" name="immo_use_case" type="text" placeholder="مثال: تبديل كمبيوتر بديل على الطاولة · سيارة سباقات · استرجاع بعد فقد كل المفاتيح">
-      <label for="tn-name-ar">اسمك *</label>
-      <input id="tn-name-ar" name="name" type="text" required autocomplete="name">
-      <label for="tn-email-ar">بريدك الإلكتروني *</label>
-      <input id="tn-email-ar" name="email" type="email" required autocomplete="email">
-      <label for="tn-msg-ar">أي شيء آخر لازم نعرفه؟</label>
-      <textarea id="tn-msg-ar" name="message" rows="4"></textarea>
-
-      <label class="opt opt-confirm" style="margin-top:20px;"><input type="checkbox" class="tdel-confirm" name="delete_confirmation" value="Confirmed — deletes are for off-road / motorsport / export use only; customer accepts responsibility for local-law compliance"><span class="opt-main"><span class="opt-name">تأكيد الحذف (إلزامي مع أي خيار ◆)</span><span class="opt-sub">أؤكد أن أي خيارات حذف اخترتها مخصصة لسيارة تُستخدم خارج الطرق العامة، أو في رياضة السيارات، أو للتصدير إلى سوق يسمح بها، وأن مسؤولية الالتزام بقانون بلدي عليّ أنا.</span></span></label>
-
-      <div class="tune-total-box">
-        <div class="tune-total-line">المجموع التقديري: <span class="tune-total-amount">0$</span></div>
-        <div class="tune-summary-text">ما اخترت أي خيار بعد.</div>
-        <p class="fine" style="margin-top:10px;">لبدء الشغل: <b>تشخيص ملف مدفوع 15$</b> — تحديد البرنامج وفحص الجدوى — يُخصم كاملًا من هذا المجموع عند المتابعة. نؤكد السعر النهائي الثابت بعد التشخيص، قبل أي دفع للشغل. تحويل وقود E85 المرن: يُسعّر لكل شغل.</p>
-      </div>
-
-      <a class="btn btn-gold" href="https://forms.gle/4334N8q6N2Crk7H18" target="_blank" rel="noopener">أرسل طلب خدمة</a>
-      <p class="fine">إرسال هذا النموذج يبدأ خطوة التشخيص المدفوع — نرد عليك بالإيميل برابط دفع التشخيص (15$) ونؤكد سعرك النهائي الثابت قبل أن يؤخذ أي دفع للشغل. لا ترسل أي ملف الآن: طريقة الرفع تنكشف بعد الدفع.</p>
-    </form>
-
-    <div class="cards" style="margin-top:26px;">
-      <div class="card">
-        <h3>متطلبات الملف</h3>
-        <ul>
-          <li>قراءة أصلية كاملة لكمبيوترك أنت — ‎.bin / .ori / .mpc / .fls / .zip؛ لا ملفات سبق تيونها — إذا كانت السيارة معدّلة من قبل اذكر ذلك والتشخيص يرتّبها</li>
-          <li>الجهاز المستخدم + نوع القراءة (OBD / طاولة / Boot) — أي جهاز احترافي: KESS3، Autotuner، FLEX، CMD، Dimsport، PCMFlash، FoxFlash، bFlash، K-TAG…</li>
-          <li>بيانات السيارة والكمبيوتر؛ صورة ملصق الكمبيوتر مقبولة ومُشجَّعة</li>
-          <li>Stage 2: قائمة التعديلات المادية · Stage 3: سجلات البيانات (Logs) إلزامية قبل التسعير</li>
-          <li>Immo Off: قراءات الأصلي / البديل حسب الحالة، + حقل حالة الاستخدام في النموذج</li>
-          <li>تحتاج تصحيح المجموع الاختباري فقط بدون أي شغل ثاني؟ 15$ كخدمة مستقلة</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>مدة التنفيذ والتعديلات والاسترداد</h3>
-        <ul>
-          <li>الملفات القياسية خلال ساعتَي عمل — أغلبها في 30–60 دقيقة. Stage 2 / Stage 3 والكمبيوترات غير المعتادة: في نفس يوم العمل</li>
-          <li>ساعات العمل: السبت–الخميس، 09:00–21:00 بتوقيت البحرين (GMT+3). الطلبات المدفوعة خارج الساعات أول الطابور صباح يوم العمل التالي</li>
-          <li>تعديل واحد مشمول خلال 7 أيام من التسليم، لضبط القيادة على نفس السيارة والملف</li>
-          <li>إذا كان ملفنا هو المخطئ ولم نستطع إصلاحه: استرداد كامل لسعر ذلك الشغل</li>
-          <li>خيار ثبتت استحالته على برنامجك: يُسترد سعره كاملًا ويُسلَّم الباقي</li>
-          <li>أصل تالف أو ناقص أو سبق تعديله: يتحول الشغل إلى نتيجة التشخيص (15$) ويُسترد الباقي</li>
-          <li>الكتابة تتم بجهازك وعلى مسؤوليتك — الكتابة الخاطئة ليست ملفًا خاطئًا. ندعم الكتابة بالملاحظات وإرشادات الاسترجاع حيث يسمح الجهاز</li>
-        </ul>
-      </div>
-    </div>
-    <p class="fine" style="margin-top:16px;">تحتاج شغل البيانات بدل التيون؟ تصفير بيانات الحادث SRS من ملفك، واستنساخ / نقل ملف ECU، وتشخيص الملفات — كلها في <a href="#file-services">خدمات الملفات أونلاين</a> فوق. وعندك القطعة نفسها بدل الملف؟ خدمة البريد في أول الصفحة.</p>
-    </div>
-
-    <div class="warn" style="margin-top:26px;">
-      <h3>⚠ اشحن الكمبيوتر وحده فقط — لا شيء غيره</h3>
-      <p>كمبيوتر الإيرباق وحده (القطعة الإلكترونية) شحنة عادية تتشحن لأي مكان في العالم. أما التالي فهي مواد خطرة منظمة (Class 9, UN3268) ويُمنع شحنها إلينا منعًا باتًا:</p>
-      <ul>
-        <li>الإيرباقات أو نافخات الإيرباق</li>
-        <li>شدّادات أحزمة الأمان أو الأحزمة كاملة</li>
-        <li>طارة دركسون مركّب عليها إيرباق</li>
-        <li>أي كمبيوتر ما زال مركّبًا على قطعة نارية</li>
-      </ul>
-      <p style="margin-top:10px;">أي طرد يصل وفيه قطعة نارية سيُرفض ويُعاد على حساب المرسل.</p>
-    </div>
-
-    <p class="fine" style="margin-top:22px;">لا تشمل إعادة الضبط: إصلاح الإيرباقات المنفجرة أو الشدّادات المنطلقة أو الحساسات والضفائر التالفة أو الكمبيوتر المحترق أو الغارق بالماء — هذه تُسعّر بعد الفحص إن أمكن، ولك أن ترفض وتدفع رسم الفحص فقط (25$). في بيان الجمارك اكتب: «قطعة سيارة مستعملة للإصلاح والإرجاع» مع قيمتها المستعملة الحقيقية. الشحن ذهابًا وإيابًا على العميل (الإياب يُحسب عند الدفع حسب المنطقة أعلاه). «أدفانس تشيك أب» — البحرين. متخصصون في برمجة كمبيوترات السيارات والمفاتيح وأنظمة الإيرباق. دعم بالعربية والإنجليزية.</p>
-    <div class="cta-row" style="margin-top:22px;">
-      <!-- PLACEHOLDER: PayPal payment links pending account setup. Do NOT publish live until replaced. -->
-      <a class="btn btn-gold" href="#" aria-disabled="true" onclick="return false;">اطلب إعادة ضبط SRS — 54$</a>
-      <a class="btn btn-ghost" href="#" aria-disabled="true" onclick="return false;">اطلب استنساخ ECU — 99$</a>
-      <a class="btn btn-ghost" href="#tuning-ar">خدمة ملفات التيون</a>
-    </div>
-    <p class="placeholder-note" style="text-align:center;">تُفعَّل أزرار الدفع فور جاهزية الدفع عبر PayPal. إلى ذلك الحين: راسلنا أولًا — نؤكد شغلك قبل أن تدفع أي شيء.</p>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <div class="fbrand">ADVANCE <span>CHECKUP</span></div>
-    <p>Car computer programming specialists — ECU cloning, immobilizer &amp; key programming, SRS / airbag systems.<br>
-    Based in Bahrain · Serving customers worldwide by mail · Support in English and Arabic.</p>
-    <p>Our shipping address is provided to confirmed customers after payment only.</p>
-  </div>
-</footer>
-
-<script>
-(function(){
-  function setupTuning(form){
-    if(!form){return;}
-    var amountEl=form.querySelector('.tune-total-amount');
-    var summaryEl=form.querySelector('.tune-summary-text');
-    var hiddenSummary=form.querySelector('.tune-summary-field');
-    var hiddenTotal=form.querySelector('.tune-total-field');
-    var includedWord=form.getAttribute('data-included-word')||'included';
-    var noneWord=form.getAttribute('data-none-word')||'';
-    var quoteWord=form.getAttribute('data-quote-word')||'from';
-    var suffix=form.getAttribute('data-cur-suffix')==='1';
-    function fmt(n){return suffix?(n+'$'):('$'+n);}
-    function priceOf(el,hasStage){
-      return parseFloat(el.getAttribute(hasStage?'data-stage':'data-solo'))||0;
-    }
-    function calc(){
-      var stage=form.querySelector('input.tstage:checked');
-      var hasStage=false,isQuote=false,stagePrice=0,bundle=[],lines=[];
-      if(stage){
-        stagePrice=parseFloat(stage.getAttribute('data-price'))||0;
-        if(stage.getAttribute('data-hasstage')==='1'){hasStage=true;}
-        if(stage.getAttribute('data-quote')==='1'){isQuote=true;}
-        if(stage.getAttribute('data-bundle')){bundle=stage.getAttribute('data-bundle').split(',');}
-        if(stage.getAttribute('data-label')){
-          lines.push(stage.getAttribute('data-label')+' — '+(isQuote?(quoteWord+' '+fmt(stagePrice)):fmt(stagePrice)));
-        }
-      }
-      var total=stagePrice;
-      var tcu=form.querySelector('input.ttcu:checked');
-      if(tcu&&tcu.getAttribute('data-label')){
-        var tp=priceOf(tcu,hasStage);
-        total+=tp;
-        lines.push(tcu.getAttribute('data-label')+' — '+fmt(tp));
-      }
-      var opts=form.querySelectorAll('input.topt:checked');
-      for(var i=0;i<opts.length;i++){
-        var cb=opts[i],p;
-        if(bundle.indexOf(cb.getAttribute('data-key'))>-1){p=0;}
-        else{p=priceOf(cb,hasStage);}
-        total+=p;
-        lines.push(cb.getAttribute('data-label')+' — '+(p===0?includedWord:fmt(p)));
-      }
-      if(amountEl){amountEl.textContent=(isQuote?(quoteWord+' '):'')+fmt(total);}
-      if(summaryEl){summaryEl.textContent=lines.length?lines.join('\n'):noneWord;}
-      if(hiddenSummary){hiddenSummary.value=lines.join('; ');}
-      if(hiddenTotal){hiddenTotal.value=(isQuote?(quoteWord+' '):'')+fmt(total);}
-    }
-    form.addEventListener('change',calc);
-    form.addEventListener('submit',function(e){
-      calc();
-      var del=form.querySelectorAll('input.topt-del:checked');
-      var conf=form.querySelector('input.tdel-confirm');
-      if(del.length&&conf&&!conf.checked){
-        e.preventDefault();
-        alert(form.getAttribute('data-msg-del'));
-        conf.focus();
-        return;
-      }
-      var immo=form.querySelector('input.topt-immo');
-      var uc=form.querySelector('.timmo-case');
-      if(immo&&immo.checked&&uc&&!uc.value.replace(/\s+/g,'')){
-        e.preventDefault();
-        alert(form.getAttribute('data-msg-immo'));
-        uc.focus();
-        return;
-      }
-    });
-    calc();
-  }
-  var forms=document.querySelectorAll('form.tune-form');
-  for(var i=0;i<forms.length;i++){setupTuning(forms[i]);}
-})();
-</script>
+</main>
+<footer class="site-footer"><div class="wrap">
+<div class="footer-grid">
+<div><div class="footer-brand"><img src="/assets/img/logo.png" alt="Advance Checkup" width="52" height="52"><strong>Advance Checkup</strong></div><p>Worldwide mail-in SRS airbag module reset, ECU cloning & programming, online file services and hand-written tuning files — from Bahrain to the world.</p></div>
+<div><h4>Services</h4><ul><li><a href="/srs-airbag-module-reset/">SRS Reset</a></li><li><a href="/ecu-cloning/">ECU Cloning</a></li><li><a href="/online-file-services/">File Services</a></li><li><a href="/tuning-file-service/">Tuning Files</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="/how-it-works/">How It Works</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/faq/">FAQ</a></li><li><a href="/about/">About</a></li><li><a href="/contact/">Contact</a></li></ul></div>
+<div><h4>Contact</h4><ul>
+<li><a href="mailto:advancecheckup.bh@outlook.com">advancecheckup.bh@outlook.com</a></li>
+<li><a href="https://wa.me/97336455224" target="_blank" rel="noopener">WhatsApp: +973 3645 5224</a></li>
+<li><a href="https://www.instagram.com/advance_checkup" target="_blank" rel="noopener">Instagram: @advance_checkup</a></li>
+<li>Sat–Thu · 09:00–21:00 (GMT+3)</li></ul></div>
+</div>
+<div class="footer-bottom"><span>© 2026 Advance Checkup — Bahrain. All rights reserved.</span><span>Our shipping address is provided after payment — never published, for the security of customers' modules.</span></div>
+</div></footer>
+<a class="wa-float" href="https://wa.me/97336455224" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.2-.7l.5-.6c.1-.2.1-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9.6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg></a>
+<script src="/assets/js/main.js" defer></script>
 </body>
 </html>
