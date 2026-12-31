@@ -42,3 +42,26 @@ work-tpms.webp, logo.png, og-image.jpg) were kept untouched.
 | airbag-deployed.webp | Deployed driver + passenger airbags in a car interior (the crash event an SRS reset answers) | Wikimedia Commons "Renault Laguna 01 airbag by-dpc.jpg" | CC BY-SA 3.0 (dpc) | 1600×1050, ~200 KB |
 | flex-tool.webp | Magicmotorsport FLEX + FlexBox — official manufacturer product photo (dark studio) | magicmotorsport.com/en/flex/ (manufacturer) | Manufacturer product photography | 1440×900 |
 | kess3-tool.webp | Alientech KESS3 wired to an ECU in bench mode — dealer product photo | alientech-online.de/en/KESS3/ (official dealer) | Dealer product photography | 1440×900 |
+
+## Added 2026-12-31 — ECU Unlock page imagery (Yousef's order: real PCM + the cars it covers)
+Processing for this batch: images fitted whole into the exact CSS display ratio (hero split 4/3.4,
+gallery 4/3) with soft edge-stretched background padding where the source ratio differed — no part
+of any subject is cropped. WebP quality 80, all under 350 KB.
+
+| File | Subject | Source page | Photographer / Author | License | Final size |
+|---|---|---|---|---|---|
+| pcm-module.webp | Finned aluminium engine control module (PCM) on a bench, top view, connectors below — the hardware form the unlock service works on | https://commons.wikimedia.org/wiki/File:An_ECM_from_a_1996_Chevrolet_Beretta-_2013-10-24_23-13.jpg | Mgiardina09 | CC BY-SA 3.0 — attribution required | 1600×1360, 177 KB |
+| car-challenger.webp | Blue Dodge Challenger R/T Scat Pack (392) driving, side view | https://commons.wikimedia.org/wiki/File:Dodge_Challenger_SRT_Hellcat_2015-20180909-RM-171851.jpg | Ermell | CC BY-SA 4.0 — attribution required | 1600×1200, 134 KB |
+| car-charger.webp | Black 2015 Dodge Charger SRT 392, rear three-quarter | https://commons.wikimedia.org/wiki/File:Dodge_Charger_SRT8_(2015)_1X7A7417.jpg | Alexander-93 (Alexander Migl) | CC BY-SA 4.0 — attribution required | 1600×1200, 232 KB |
+| car-wrangler.webp | Red Jeep Wrangler JL Unlimited Sport 3.6 V6, front three-quarter | https://commons.wikimedia.org/wiki/File:Jeep_Wrangler_JL_3.6_Unlimited_Sport_V6_Firecracker_Red.jpg | Ethan Llamas | CC BY-SA 4.0 — attribution required | 1600×1200, 206 KB |
+| car-grandcherokee.webp | Black Jeep Grand Cherokee WK2 on the road, front three-quarter | https://commons.wikimedia.org/wiki/File:Jeep_Grand_Cherokee_WK2_black_(1).jpg | Damian B Oh | CC BY-SA 4.0 — attribution required | 1600×1200, 188 KB |
+
+### PCM photo substitution note (important)
+No freely-licensed photograph of an actual Continental GPEC2/GPEC2A PCM exists in the libraries
+this site uses (Wikimedia Commons and Pexels were both searched thoroughly on 2026-12-31; real
+GPEC photos exist only on commercial sites — HP Tuners, repair shops — under full copyright).
+Per the standing fallback, pcm-module.webp is a REAL photograph of a real powertrain control
+module (a 1996 GM Delco ECM) chosen because its form — finned aluminium case, label, harness
+connectors — is exactly what a PCM looks like. The page caption and alt text describe it only as
+"a powertrain control module (PCM)" and never claim the photo shows a GPEC unit. If Yousef later
+supplies a photo of a real GPEC unit from his own bench, swap this file 1:1.
