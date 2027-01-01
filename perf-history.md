@@ -103,3 +103,27 @@
 | /tutorials/ | 30,098 | 6,835 |  |  |
 | /ar/tutorials/ | 32,440 | 7,385 |  |  |
 
+
+### Build note — 2027-01-01: Tutorials section is now ENGLISH ONLY — **NOT DEPLOYED**
+- Change (Yousef's order, 2027-01-01): the Arabic Tutorials page is removed; the section is English only. `ar_tutorials()` deleted from build.py and from the build list; `ar/tutorials/` output removed.
+- Mechanism: new `EN_ONLY_SLUGS = {"tutorials"}` + `nav_path()` helper in build.py. The Arabic homepage tile and the Arabic header nav entry (label «تعليم») now link to the English /tutorials/ page; the language menu on /tutorials/ falls back to each language's home; hreflang on /tutorials/ is en + x-default only; sitemap carries exactly ONE tutorials URL (the EN one); the search-index entry URL is the language-neutral "/tutorials/" (no {L} placeholder), so Arabic search results also land on the English page. Tutorial bundle pages/sitemap/search generation are EN-only too (table still empty).
+- measure.py: the /ar/tutorials/ row was removed from the measured set.
+- Verified locally after rebuild (933 pages, was 934): tutorials/index.html present (30,002 B), ar/tutorials/ absent from the output tree, sitemap tutorials count = 1, no /ar/tutorials/ hrefs on the Arabic homepage, all other Arabic pages untouched. All measured listing pages within the ~250 KB budget.
+- Package: deploy-tutorials-en-only-2027-01-01.zip prepared in the same full-tree pattern. NOT deployed — awaiting the deploy run.
+## Perf measurement — 2027-01-01 07:52 (local)
+
+| Page | HTML bytes | gzip / ttfb | total | |
+|---|---:|---:|---:|---|
+| / | 46,561 | 9,707 |  |  |
+| /store/ | 233,782 | 13,146 |  |  |
+| /store/page/2/ | 196,667 | 10,071 |  |  |
+| /toyota-files/ | 64,630 | 12,813 |  |  |
+| /toyota-files/camry/ | 155,521 | 10,258 |  |  |
+| /toyota-files/camry/page/2/ | 134,984 | 9,264 |  |  |
+| /toyota-files/89170-02d80/ | 33,756 | 7,112 |  |  |
+| /ar/store/ | 246,066 | 14,226 |  |  |
+| /ar/toyota-files/ | 69,998 | 13,830 |  |  |
+| /ar/toyota-files/camry/ | 162,074 | 11,041 |  |  |
+| /search/ | 26,544 | 5,731 |  |  |
+| /tutorials/ | 30,002 | 6,827 |  |  |
+

@@ -29,6 +29,12 @@ PAGES = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services
 CORE_SLUGS = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services",
               "tuning-file-service", "toyota-files", "our-work", "how-it-works",
               "pricing", "faq", "contact"]
+# Sections that exist in English only (Yousef's order, 2027-01-01: Tutorials
+# is EN-only — no /ar/ version). For these slugs there is no Arabic page:
+# the Arabic nav entry and homepage tile link to the English page, the
+# language menu falls back to that language's home, hreflang/sitemap list
+# the English URL only, and search results link to the English page.
+EN_ONLY_SLUGS = {"tutorials"}
 try:
     from i18n_core import CORE as I18N_CORE
 except Exception:
@@ -76,6 +82,13 @@ def path_of(lang, slug):
 def file_of(lang, slug):
     p = path_of(lang, slug).strip("/")
     return os.path.join(ROOT, p, "index.html") if p else os.path.join(ROOT, "index.html")
+
+def nav_path(lang, slug):
+    """Link target for a nav/tile entry: EN-only sections always link to
+    the English page, whatever language the visitor is browsing in."""
+    if slug in EN_ONLY_SLUGS:
+        return path_of("en", slug)
+    return path_of(lang, slug)
 
 def nav_for(lang):
     if lang in NAV:
@@ -278,7 +291,9 @@ def lang_menu(lang, current):
     for l in ALL_LANGS:
         if l == lang:
             continue
-        if l in ("en", "ar") or current in CORE_SLUGS:
+        if current in EN_ONLY_SLUGS and l != "en":
+            href = path_of(l, "home")
+        elif l in ("en", "ar") or current in CORE_SLUGS:
             href = path_of(l, current)
         else:
             href = path_of(l, "home")
@@ -295,7 +310,7 @@ def header(lang, current):
     s = str_for(lang)
     nav = nav_for(lang)
     items = "".join(
-        f'<li><a href="{path_of(lang, slug)}"{" aria-current=\"page\"" if slug == current else ""}>{icon(NAV_ICONS[slug])}<span>{label}</span></a></li>'
+        f'<li><a href="{nav_path(lang, slug)}"{" aria-current=\"page\"" if slug == current else ""}>{icon(NAV_ICONS[slug])}<span>{label}</span></a></li>'
         for slug, label in nav)
     search = ""
     if lang in ("en", "ar"):
@@ -349,7 +364,7 @@ def section_tiles(lang):
     store_lang = lang if lang in ("en", "ar") else "en"
 
     def href_for(slug):
-        return path_of(lang, slug) if slug in nav else path_of("en", slug)
+        return nav_path(lang, slug) if slug in nav else path_of("en", slug)
 
     def ltile(slug, label=None, ic=None, extra=""):
         return (f'<a class="tile{extra}" href="{href_for(slug)}">'
@@ -382,7 +397,7 @@ def section_tiles(lang):
         if slug in tile_slugs or slug == "home":
             continue
         more_links.append(
-            f'<a class="more-link" href="{path_of(lang, slug)}">{icon(NAV_ICONS[slug])}<span>{label}</span></a>')
+            f'<a class="more-link" href="{nav_path(lang, slug)}">{icon(NAV_ICONS[slug])}<span>{label}</span></a>')
     eyebrow, h2 = t["head"]
     head = (f'<div class="section-head tiles-head"><span class="eyebrow">{eyebrow}</span>'
             + (f'<h2>{h2}</h2>' if h2 else '') + '</div>')
@@ -525,6 +540,8 @@ def breadcrumb_ld(lang, slug):
     return ld({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items})
 
 def langs_for(slug):
+    if slug in EN_ONLY_SLUGS:
+        return ["en"]
     if slug in CORE_SLUGS:
         return ALL_LANGS
     return ["en", "ar"]
@@ -2740,10 +2757,11 @@ def tutorial_page(lang, b):
     return page(lang, slug, title, desc, body, _tutorial_ld(lang, b) + CHECKOUT_SCRIPT)
 
 def build_tutorial_pages():
+    # Tutorials is an EN-only section (Yousef, 2027-01-01): bundle pages
+    # are generated for English only — no /ar/tutorials/<slug>/ pages.
     dests = []
     for b in TUTORIAL_BUNDLES:
-        for lang in ("en", "ar"):
-            dests.append(tutorial_page(lang, b))
+        dests.append(tutorial_page("en", b))
     return dests
 
 def account_page(lang):
@@ -3761,50 +3779,6 @@ def en_tutorials():
                 "Recorded video tutorial bundles for ECU programming, SRS airbag reset and immobilizer work. One-time purchase by PayPal, secure download, yours to keep — no subscription.",
                 body, CHECKOUT_SCRIPT)
 
-def ar_tutorials():
-    if TUTORIAL_BUNDLES:
-        catalog = (f'<div class="section-head"><span class="eyebrow">الحزم</span><h2>اختر حزمتك</h2>'
-                   f'<p>كل حزمة شراء مرة وحدة — ادفع مرة بـPayPal، نزّلها وخلّها عندك. بدون اشتراك وبدون دفعات متكررة.</p></div>'
-                   f'<div class="grid grid-3">{_tutorial_cards("ar")}</div>')
-    else:
-        catalog = (f'<div class="note-box"><h3>المكتبة قيد التجهيز</h3>'
-                   f'<p>أول الحزم المسجلة تُجهَّز الحين. لما تجهز أي حزمة بتظهر هنا كمنتج متجر عادي — سعر ثابت واحد، دفع بـPayPal، تنزيل آمن. '
-                   f'تبي موضوع معين يتغطى، أو تنبيه لما تنزل أول حزمة؟ راسلنا على <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>')
-    body = f"""
-<section class="page-hero"><div class="wrap">
-<span class="eyebrow">تعليم</span>
-<h1>شروحات البرمجة — حزم فيديو مسجلة</h1>
-<p>حزم شروحات فيديو جاهزة ومسجلة من على الطاولة: برمجة كمبيوترات ECU، وأنظمة الإيرباق SRS، وشغل الإيموبلايزر والمفاتيح — خطوة بخطوة، على كمبيوترات حقيقية وبأدوات حقيقية. اشترِ الحزمة اللي تحتاجها <strong>مرة وحدة</strong>: نزّلها وتبقى عندك. بدون اشتراك، ولا شيء يتجدد.</p>
-</div></section>
-<section><div class="wrap">
-<div class="section-head"><span class="eyebrow">شنو تحصل</span><h2>مصنوعة للطاولة، مو للفصل</h2></div>
-<div class="grid grid-3">
-<article class="card"><h3>المجموعة كاملة</h3><p>كل حزمة هي المجموعة المسجلة كاملة لموضوعها — كل فيديوهات المجموعة، بالترتيب. مو مقطع تجريبي ولا عينة.</p></article>
-<article class="card"><h3>تبقى عندك</h3><p>دفعة وحدة، وبعدها تنزّل الحزمة وتحتفظ بالملفات. ارجع لها أي وقت، وبراحتك.</p></article>
-<article class="card"><h3>شاهدها بأي مكان</h3><p>ملفات فيديو قياسية تشتغل على الجوال والتابلت والكمبيوتر — على الطاولة، في الورشة، أو بدون نت بعد التنزيل.</p></article>
-</div>
-<div class="section-head" style="margin-top:38px"><span class="eyebrow">المواضيع</span><h2>شنو تغطي المكتبة</h2></div>
-<div class="grid grid-3">
-<article class="card"><h3>برمجة الكمبيوترات ECU</h3><p>قراءة وكتابة واستنساخ واسترجاع كمبيوترات المحرك بأدوات طاولة احترافية.</p></article>
-<article class="card"><h3>أنظمة الإيرباق SRS</h3><p>تصفير بيانات الحوادث وشغل الكمبيوتر على الطاولة — من قراءة الذاكرة إلى تصفير متحقق منه.</p></article>
-<article class="card"><h3>الإيموبلايزر والمفاتيح</h3><p>بيانات الإيمو وبرمجة المفاتيح والشغل اللي وراها من جهة الكمبيوتر.</p></article>
-</div>
-</div></section>
-<section class="section-alt"><div class="wrap">
-<div class="section-head"><span class="eyebrow">كيف تمشي</span><h2>ثلاث خطوات، مرة وحدة</h2></div>
-{steps_html([("اختر حزمتك", "اختر المجموعة اللي تناسب اللي تبي تتعلمه — محتوياتها الكاملة مذكورة في صفحة الحزمة نفسها قبل ما تدفع."),
-             ("ادفع مرة وحدة بـPayPal", "سعر ثابت واحد، ببطاقة أو رصيد PayPal. ما في اشتراك ولا شيء يتجدد."),
-             ("نزّل واحتفظ فيها", "رابط تنزيلك الآمن يظهر على الشاشة ويوصلك بالإيميل — صالح ٧ أيام ولغاية 3 تنزيلات. والملفات تبقى عندك ترجع لها متى ما بغيت.")])}
-</div></section>
-<section><div class="wrap">
-{catalog}
-</div></section>
-{cta_band("ar", "تدور موضوع معين؟", "قول لنا شنو تبي تتعلم — الحزم الجديدة تنضاف كل ما تجهز مجموعة، والطلبات تشكّل اللي يجي بعدها.", "اسألنا")}
-"""
-    return page("ar", "tutorials", "تعليم — حزم فيديو برمجة ECU وتصفير SRS والإيموبلايزر | أدفانس تشيك أب",
-                "حزم شروحات فيديو مسجلة لبرمجة كمبيوترات ECU وتصفير SRS وشغل الإيموبلايزر. شراء مرة وحدة بـPayPal وتنزيل آمن يبقى عندك — بدون اشتراك.",
-                body, CHECKOUT_SCRIPT)
-
 # ---------------- Extra languages renderer (i18n_core) ----------------
 CORE_IMG = {"srs": "srs-module.webp", "ecu": "ecu-board.webp", "files": "svc-files.webp",
             "tuning": "svc-tuning.webp", "toyota": "toyota-lc.webp", "work": "work-isuzu.webp",
@@ -4434,10 +4408,12 @@ def build_search_assets():
         "our work bench jobs photos videos reels warranty شغلنا صور فيديو ضمان")
     add("/{L}store/", "Store — Files, Software & Parts", "المتجر — ملفات وبرامج وقطع", "Store", "المتجر",
         "store shop buy files software parts متجر شراء ملفات برامج قطع")
-    add("/{L}tutorials/", "Tutorials — Recorded Video Bundles", "تعليم — حزم فيديو مسجلة", "Tutorials", "تعليم",
+    # Tutorials is EN-only: the URL carries no {L} placeholder, so search
+    # results in BOTH languages link to the English /tutorials/ page.
+    add("/tutorials/", "Tutorials — Recorded Video Bundles", "تعليم — حزم فيديو مسجلة", "Tutorials", "تعليم",
         "tutorials video bundles courses lessons ecu programming srs immobilizer تعليم شروحات فيديو حزم دروس برمجة")
     for b in TUTORIAL_BUNDLES:
-        add(f"/{{L}}tutorials/{b['slug']}/", b["title"], b["titleAr"], "Tutorials", "تعليم",
+        add(f"/tutorials/{b['slug']}/", b["title"], b["titleAr"], "Tutorials", "تعليم",
             f"tutorial video bundle {b['title'].lower()} {b['titleAr']} شروحات فيديو حزمة تعليم")
     # FAQ entries
     for (q_en, _a), (q_ar, _b) in zip(FAQS_EN, FAQS_AR):
@@ -4478,7 +4454,10 @@ def build_extras():
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     sm_langs = {}
     for slug in PAGES:
-        sm_langs[slug] = ALL_LANGS if slug in CORE_SLUGS else ["en", "ar"]
+        if slug in EN_ONLY_SLUGS:
+            sm_langs[slug] = ["en"]
+        else:
+            sm_langs[slug] = ALL_LANGS if slug in CORE_SLUGS else ["en", "ar"]
     for lang in ALL_LANGS:
         for slug in PAGES:
             if lang not in sm_langs[slug]:
@@ -4506,7 +4485,7 @@ def build_extras():
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
     for b in TUTORIAL_BUNDLES:
         pslug = f"tutorials/{b['slug']}"
-        for lang in ("en", "ar"):
+        for lang in ("en",):
             loc = BASE + path_of(lang, pslug)
             alts = "".join(
                 f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
@@ -4583,7 +4562,7 @@ def build_extras():
 if __name__ == "__main__":
     built = []
     for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_tutorials, en_how, en_pricing, en_faq, en_about, en_contact, en_search, en_account,
-               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_tutorials, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
+               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
         built.append(fn())
     for lang in ("en", "ar"):
         for gslug in GUIDES:
