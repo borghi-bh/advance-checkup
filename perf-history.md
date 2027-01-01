@@ -42,3 +42,19 @@
 | /ar/toyota-files/camry/ | 161,042 | 10,860 |  |  |
 | /search/ | 25,516 | 5,613 |  |  |
 
+## Perf measurement — 2027-01-01 06:09 (local)
+
+| Page | HTML bytes | gzip / ttfb | total | |
+|---|---:|---:|---:|---|
+| / | 46,134 | 9,682 |  |  |
+| /store/ | 233,414 | 13,142 |  |  |
+| /store/page/2/ | 196,299 | 10,071 |  |  |
+| /toyota-files/ | 64,262 | 12,809 |  |  |
+| /toyota-files/camry/ | 155,153 | 10,258 |  |  |
+| /toyota-files/camry/page/2/ | 134,616 | 9,264 |  |  |
+| /toyota-files/89170-02d80/ | 33,388 | 7,093 |  |  |
+| /ar/store/ | 245,697 | 14,223 |  |  |
+| /ar/toyota-files/ | 69,629 | 13,827 |  |  |
+| /ar/toyota-files/camry/ | 161,705 | 11,025 |  |  |
+| /search/ | 26,176 | 5,712 |  |  |
+

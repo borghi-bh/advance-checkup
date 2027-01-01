@@ -137,3 +137,36 @@ Full patch list for the second deploy round: see **CHANGED-FILES.md** (diffed ag
 - Retired flat /toyota-files/page/2..13/ (EN+AR) are now noindex meta-refresh stubs to the index (kept working, out of the sitemap). Sitemap 872 → 906 URLs; every product keeps its own page and is linked from its category page (361/361 verified). Product pages now link back to their model's category.
 - Regression: homepage, /store/ (+pagination), search, FAQ, account, all JS/CSS byte-identical to the 2026-12-31 deploy. Headless: 14/14 checks PASS, zero site JS errors (incl. Add-to-Cart + request modal from a category page).
 - measure.py now gates /toyota-files/camry/ (+page/2, AR) instead of the retired flat page 2.
+
+## 2027-01-01 — Header + hero redesign (owner's orders 09:02 + refinement 09:04)
+
+- **Bigger logo:** header logo 72px → **116px** desktop, 88px ≤1240px, 64px ≤640px
+  (brand name 1.32rem, sub-line visible at every width; logo.png is 450×450, no upscaling).
+- **Hero duo (EN+AR homepages):** the single portrait photo is replaced by two real
+  photos side by side — `hero-car.webp` (modern luxury sedan, Pexels, free license)
+  and `ecu-board.webp` (the owner's OWN photo of an open ECU in boot mode, board
+  exposed), with the «real bench work» badge on the bench photo.
+- **Theme evolution (CSS only, black/gold kept):** gradient-gold headline span,
+  richer layered hero backdrop, glassy ghost buttons, card/button lift + gold glow
+  shadows, eyebrow rule line, focus glow rings, deeper header shadow + stronger blur.
+- **Compact header controls:** «More languages» text button → globe icon + language
+  code (menu itself unchanged, all 8 languages); «My Account» → person icon button;
+  «Cart» → basket icon button with the count badge as a corner pill (same
+  data-ac-* hooks; account.js now reflects sign-in state via title/aria-label +
+  a gold dot instead of replacing the link text).
+- **Section tiles (refined spec):** directly under the hero, a clean 4-tile row —
+  Toyota Files · Stock ECU Files (→ /store/) · Software (→ /store/#files) · «More».
+  The More tile opens an expandable panel with every remaining nav section
+  (11 links EN/AR), one extra tap, nothing removed. In the extra languages the
+  Stock/Software tiles link to the English store (the store exists in EN/AR only,
+  same as the header behaviour there). Tiles also render on extra-language homepages.
+- **Defect found + fixed during QA:** with the compact language button, the language
+  popover slid off the left edge at 390px (left = −88px). At ≤1240px the popover now
+  anchors to the header itself (verified on-screen at 390/1024/1920, EN+AR).
+- **Gates:** measure.py — / 38,062 → 46,134 B (tiles + panel markup); /store/
+  232,754 → 233,414 B; /toyota-files/ 63,602 → 64,262 B; every listing page still
+  under the ~250 KB budget; sitemap unchanged at 906 URLs; search index 501 entries,
+  catalog 373 products (unchanged). Headless Playwright: **30/30 PASS** (390×844 +
+  1920 EN, 390 AR RTL, store add-to-cart → badge → drawer flow, More-panel
+  click-through to SRS (EN) and ECU Cloning (AR), request modal, language menu),
+  zero errors from site JS. NOT deployed — deploy ZIP handed to the parent agent.

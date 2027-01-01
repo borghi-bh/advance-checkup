@@ -124,3 +124,12 @@ Reused from the earlier manifest for stocked listings: toyota-hilux.webp (Hilux)
 toyota-camry.webp (Camry), toyota-lc.webp (Land Cruiser 300).
 Prado note: Commons holds no freely-licensed J150 exterior photo in its categories;
 the J120 Prado photo above is used (same model line, earlier generation).
+
+## Reused in new slots — 2027-01-01 header/hero redesign (no new files)
+| File | New slot | Note |
+|---|---|---|
+| hero-car.webp | Homepage hero (EN+AR), main photo of the two-photo hero | Already in this manifest (Pexels, Hyundai Motor Group, free use) |
+| ecu-board.webp | Homepage hero (EN+AR), side photo with the «real bench work» badge; was previously only the ECU Cloning card image | The site's own real-work photo (owner's bench, open ECU in boot mode) — no license needed |
+| toyota-lc.webp | Homepage section tile «Toyota Files» | CC0, already in this manifest |
+| bench-programming.webp | Homepage section tile «Stock ECU Files» | Pexels (Blaz Erzetic), already in this manifest |
+| svc-files.webp | Homepage section tile «Software» | Pexels (Erik Mclean), already in this manifest |

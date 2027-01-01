@@ -133,6 +133,9 @@ ICON_PATHS = {
     "box": '<path d="m12 3.5 8 4.3v8.4l-8 4.3-8-4.3V7.8z"/><path d="M4 7.8 12 12l8-4.2M12 12v8.5"/>',
     "chev": '<path d="m6 9.5 6 6 6-6"/>',
     "arrow": '<path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
+    "user": '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/>',
+    "grid": '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+    "basket": '<path d="M4.8 9.5h14.4l-1.2 8.6a2.4 2.4 0 0 1-2.4 2.1H8.4a2.4 2.4 0 0 1-2.4-2.1L4.8 9.5z"/><path d="M8.2 9.5 12 3.8l3.8 5.7"/><path d="M9.6 13v3.6M14.4 13v3.6"/>',
 }
 NAV_ICONS = {"home": "home", "srs-airbag-module-reset": "srs", "ecu-cloning": "ecu",
              "online-file-services": "file", "tuning-file-service": "tuning",
@@ -281,8 +284,11 @@ def lang_menu(lang, current):
             href = path_of(l, "home")
         links.append(f'<a href="{href}" lang="{l}">{LANG_NAMES[l]}</a>')
     cur = LANG_NAMES[lang]
-    return (f'<div class="lang-menu"><button class="lang-btn" type="button" aria-haspopup="true" '
-            f'aria-expanded="false">{icon("globe")}<span>{s["more_lang"]}</span>{icon("chev", "ic ic-sm")}</button>'
+    code = {"en": "EN", "ar": "AR", "es": "ES", "fr": "FR", "de": "DE",
+            "ru": "RU", "tr": "TR", "pt": "PT"}.get(lang, lang.upper())
+    return (f'<div class="lang-menu"><button class="lang-btn lang-btn-compact" type="button" aria-haspopup="true" '
+            f'aria-expanded="false" aria-label="{s["more_lang"]}" title="{s["more_lang"]}">{icon("globe")}'
+            f'<span class="lang-code">{code}</span>{icon("chev", "ic ic-sm")}</button>'
             f'<div class="lang-pop" hidden><span class="lang-cur">{cur}</span>{"".join(links)}</div></div>')
 
 def header(lang, current):
@@ -298,12 +304,71 @@ def header(lang, current):
                   f'aria-label="{s["search_title"]}"><div class="search-panel" hidden></div></form>')
     return f"""<div class="topbar"><div class="wrap topbar-in"><span class="topbar-msg">{icon("globe")}{s['topbar']}</span>{social_links(lang, "social-row topbar-social")}</div></div>
 <header class="site-header"><div class="wrap header-in">
-<a class="brand" href="{path_of(lang, 'home')}"><img src="/assets/img/logo.png" alt="Advance Checkup" width="72" height="72"><span class="brand-name">Advance Checkup<span class="brand-sub">{s['brand_sub']}</span></span></a>
+<a class="brand" href="{path_of(lang, 'home')}"><img src="/assets/img/logo.png" alt="Advance Checkup" width="116" height="116"><span class="brand-name">Advance Checkup<span class="brand-sub">{s['brand_sub']}</span></span></a>
 <button class="nav-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
 <nav class="main-nav" aria-label="Main"><ul>{items}</ul></nav>
 {search}
-<div class="header-cta">{lang_menu(lang, current)}<a class="btn btn-ghost btn-sm" href="{path_of(lang, 'account')}" data-ac-account-link>{"حسابي" if lang == "ar" else "My Account"}</a><button class="btn btn-ghost btn-sm ac-cart-btn" type="button" data-ac-cart-open aria-label="{"السلة" if lang == "ar" else "Cart"}">{"السلة" if lang == "ar" else "Cart"} <span class="ac-cart-count" data-ac-cart-count style="display:none">0</span></button><button class="btn btn-sm js-request" type="button">{icon("request")}{s['order']}</button></div>
+<div class="header-cta">{lang_menu(lang, current)}<a class="icon-btn" href="{path_of(lang, 'account')}" data-ac-account-link aria-label="{"حسابي" if lang == "ar" else "My Account"}" title="{"حسابي" if lang == "ar" else "My Account"}">{icon("user")}</a><button class="icon-btn ac-cart-btn" type="button" data-ac-cart-open aria-label="{"السلة" if lang == "ar" else "Cart"}" title="{"السلة" if lang == "ar" else "Cart"}">{icon("basket")}<span class="ac-cart-count" data-ac-cart-count style="display:none">0</span></button><button class="btn btn-sm js-request" type="button">{icon("request")}{s['order']}</button></div>
 </div></header>"""
+
+# Homepage section tiles (2027-01-01 redesign, refined by Yousef 09:04): a clean
+# row of ONLY the main branches — Toyota Files, Stock ECU Files, Software — plus
+# one «More» tile whose expandable panel holds every remaining section, so the
+# top stays clean and nothing becomes unreachable. Photos verified in
+# STOCK-MANIFEST. The Store exists in EN/AR only, so in the extra languages the
+# Stock/Software tiles link to the English store (same as the header behaviour).
+TILE_TEXT = {
+    "en": dict(stock="Stock ECU Files", software="Software", more="More",
+               head=("Shop by Section", "The main branches — everything else lives under «More»")),
+    "ar": dict(stock="ملفات ECU الأصلية", software="البرامج", more="المزيد",
+               head=("تصفح حسب القسم", "الفروع الرئيسية — وكل شيء ثاني تحت «المزيد»")),
+    "es": dict(stock="Archivos ECU originales", software="Software", more="Más",
+               head=("Comprar por sección", "")),
+    "fr": dict(stock="Fichiers ECU d'origine", software="Logiciels", more="Plus",
+               head=("Parcourir par section", "")),
+    "de": dict(stock="Originale ECU-Dateien", software="Software", more="Mehr",
+               head=("Nach Bereich stöbern", "")),
+    "ru": dict(stock="Оригинальные файлы ECU", software="Программы", more="Ещё",
+               head=("Разделы магазина", "")),
+    "tr": dict(stock="Orijinal ECU Dosyaları", software="Yazılım", more="Daha Fazla",
+               head=("Bölüme göre göz at", "")),
+    "pt": dict(stock="Ficheiros ECU originais", software="Software", more="Mais",
+               head=("Comprar por secção", "")),
+}
+
+def _tile(href, img, ic, label):
+    return (f'<a class="tile" href="{href}">'
+            f'<span class="tile-media"><img src="/assets/img/{img}" alt="{label}" loading="lazy"></span>'
+            f'<span class="tile-body">{icon(ic)}<span class="tile-t">{label}</span>'
+            f'{icon("arrow", "ic tile-arrow")}</span></a>')
+
+def section_tiles(lang):
+    nav = dict(nav_for(lang))
+    t = TILE_TEXT.get(lang, TILE_TEXT["en"])
+    store_lang = lang if lang in ("en", "ar") else "en"
+    tiles = [
+        _tile(path_of(lang, "toyota-files"), "toyota-lc.webp", "toyota",
+              nav.get("toyota-files", "Toyota Files")),
+        _tile(path_of(store_lang, "store"), "bench-programming.webp", "ecu", t["stock"]),
+        _tile(path_of(store_lang, "store") + "#files", "svc-files.webp", "file", t["software"]),
+    ]
+    tiles.append(
+        f'<button class="tile tile-more" type="button" aria-expanded="false" '
+        f'aria-controls="ac-more-panel">{icon("grid", "ic tile-more-ic")}'
+        f'<span class="tile-t">{t["more"]}</span>{icon("chev", "ic tile-more-chev")}</button>')
+    more_links = []
+    for slug, label in nav_for(lang):
+        if slug in ("home", "toyota-files", "store"):
+            continue
+        more_links.append(
+            f'<a class="more-link" href="{path_of(lang, slug)}">{icon(NAV_ICONS[slug])}<span>{label}</span></a>')
+    eyebrow, h2 = t["head"]
+    head = (f'<div class="section-head tiles-head"><span class="eyebrow">{eyebrow}</span>'
+            + (f'<h2>{h2}</h2>' if h2 else '') + '</div>')
+    return (f'<section class="tiles-sec"><div class="wrap">{head}'
+            f'<div class="tile-grid">{"".join(tiles)}</div>'
+            f'<div class="more-panel" id="ac-more-panel" hidden>{"".join(more_links)}</div>'
+            f'</div></section>')
 
 def request_modal(lang):
     m = MODAL[lang]
@@ -776,8 +841,13 @@ def en_home():
 <p>SRS airbag module crash-data reset and ECU cloning &amp; programming, done on professional bench equipment and returned to you anywhere in the world. You send your own module — you get your own module back, plug &amp; play.</p>
 <div class="hero-actions"><button class="btn js-request" type="button">Start an Order</button><a class="btn btn-ghost" href="/pricing/">See Prices</a></div>
 </div>
-<div class="hero-media"><img src="/assets/img/srs-module.webp" alt="Bosch SRS airbag module on the Advance Checkup bench during a real crash-data reset" width="720" height="1280"><span class="hero-badge">Real bench work — our own workshop photos</span></div>
+<div class="hero-media hero-duo">
+<figure class="duo-main"><img src="/assets/img/hero-car.webp" alt="Modern luxury sedan — the cars whose computers we program" width="1920" height="1080"></figure>
+<figure class="duo-side"><img src="/assets/img/ecu-board.webp" alt="Open car computer (ECU) on the bench in boot mode, circuit board exposed during programming" width="720" height="1280"><span class="hero-badge">Real bench work — our own workshop photo</span></figure>
+</div>
 </div></section>
+
+{section_tiles("en")}
 
 <div class="trust-strip"><div class="wrap trust-grid">
 <div class="trust-item"><span class="t-num">24h</span><span class="t-lab">SRS bench turnaround</span></div>
@@ -1327,8 +1397,13 @@ def ar_home():
 <p>تصفير بيانات الحوادث لكمبيوترات الإيرباق SRS واستنساخ وبرمجة كمبيوترات السيارات ECU على أجهزة طاولة عمل احترافية، ويرجع لك أينما كنت في العالم. ترسل كمبيوترك أنت — ويرجع لك نفس كمبيوترك، تركّب ويشتغل مباشرة.</p>
 <div class="hero-actions"><button class="btn js-request" type="button">ابدأ طلبًا</button><a class="btn btn-ghost" href="/ar/pricing/">شاهد الأسعار</a></div>
 </div>
-<div class="hero-media"><img src="/assets/img/srs-module.webp" alt="كمبيوتر إيرباق Bosch على طاولة العمل أثناء تصفير بيانات الحادث" width="720" height="1280"><span class="hero-badge">شغل حقيقي من طاولة عملنا — صور ورشتنا نفسها</span></div>
+<div class="hero-media hero-duo">
+<figure class="duo-main"><img src="/assets/img/hero-car.webp" alt="سيارة حديثة فاخرة — سيارات نبرمج كمبيوتراتها" width="1920" height="1080"></figure>
+<figure class="duo-side"><img src="/assets/img/ecu-board.webp" alt="كمبيوتر سيارة مفتوح على طاولة العمل بوضع البوت — اللوحة الإلكترونية ظاهرة أثناء البرمجة" width="720" height="1280"><span class="hero-badge">شغل حقيقي من طاولة عملنا — صورة ورشتنا نفسها</span></figure>
+</div>
 </div></section>
+
+{section_tiles("ar")}
 
 <div class="trust-strip"><div class="wrap trust-grid">
 <div class="trust-item"><span class="t-num">24 ساعة</span><span class="t-lab">تنفيذ تصفير SRS على الطاولة</span></div>
@@ -3495,6 +3570,8 @@ def core_page(lang, slug):
     out = [f'<section class="page-hero"><div class="wrap"><span class="eyebrow">{p.get("eyebrow", "")}</span>'
            f'<h1>{p["h1"]}</h1><p>{p["intro"]}</p>'
            f'<div class="hero-actions"><button class="btn js-request" type="button">{ui["order"]}</button></div></div></section>']
+    if slug == "home":
+        out.append(section_tiles(lang))
     secs = p.get("sections", [])
     for i, s in enumerate(secs):
         cls = ' class="section-alt"' if i % 2 == 1 else ""

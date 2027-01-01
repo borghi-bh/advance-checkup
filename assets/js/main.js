@@ -226,6 +226,28 @@ window.AC_PAYPAL_CLIENT_ID = AC_PAYPAL_CLIENT_ID;
     })(langMenus[lm]);
   }
 
+  /* ---------- homepage "More" sections panel ---------- */
+  var moreBtn=document.querySelector('.tile-more');
+  var morePanel=document.getElementById('ac-more-panel');
+  if(moreBtn&&morePanel){
+    function closeMore(){
+      morePanel.hidden=true;
+      moreBtn.setAttribute('aria-expanded','false');
+      moreBtn.classList.remove('open');
+    }
+    moreBtn.addEventListener('click',function(){
+      var open=morePanel.hidden;
+      if(open){
+        morePanel.hidden=false;
+        moreBtn.setAttribute('aria-expanded','true');
+        moreBtn.classList.add('open');
+      }else{ closeMore(); }
+    });
+    document.addEventListener('keydown',function(ev){
+      if(ev.key==='Escape'&&!morePanel.hidden) closeMore();
+    });
+  }
+
   /* ---------- site search ---------- */
   var LANG=(document.documentElement.getAttribute('lang')||'en').toLowerCase().indexOf('ar')===0?'ar':'en';
   function norm(s){

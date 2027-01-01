@@ -92,7 +92,13 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
   resolveReady();
   document.querySelectorAll("[data-ac-account-link]").forEach((a) => {
-    a.textContent = user ? (user.displayName || user.email || T.account) : T.account;
+    /* Header account control is icon-only (2027-01-01 redesign): reflect the
+       sign-in state in the accessible label + a signed-in style, never by
+       replacing the icon with text. */
+    const label = user ? (user.displayName || user.email || T.account) : T.account;
+    a.title = label;
+    a.setAttribute("aria-label", label);
+    a.classList.toggle("is-signed-in", !!user);
   });
   const root = document.getElementById("ac-account-root");
   if (root) renderAccountPage(root);
