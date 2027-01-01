@@ -40,6 +40,8 @@ def measured_pages():
         ("/ar/toyota-files/", "ar/toyota-files/index.html"),
         ("/ar/toyota-files/camry/", "ar/toyota-files/camry/index.html"),
         ("/search/", "search/index.html"),
+        ("/tutorials/", "tutorials/index.html"),
+        ("/ar/tutorials/", "ar/tutorials/index.html"),
     ]
 
 

@@ -22,7 +22,7 @@ TT_URL = "https://www.tiktok.com/@advance_checkup"
 YT_URL = "https://www.youtube.com/@advance_checkup"
 
 PAGES = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services",
-         "tuning-file-service", "toyota-files", "store", "dodge-jeep-pcm-unlock", "our-work",
+         "tuning-file-service", "toyota-files", "store", "tutorials", "dodge-jeep-pcm-unlock", "our-work",
          "how-it-works", "pricing", "faq", "about", "contact"]
 
 # Core pages also translated into the extra languages in i18n_core.py (es/fr/de/ru/tr/pt).
@@ -88,13 +88,13 @@ def nav_for(lang):
 NAV = {
     "en": [("home", "Home"), ("srs-airbag-module-reset", "SRS Reset"), ("ecu-cloning", "ECU Cloning"),
            ("online-file-services", "File Services"), ("tuning-file-service", "Tuning Files"),
-           ("toyota-files", "Toyota Files"), ("store", "Store"), ("dodge-jeep-pcm-unlock", "ECU Unlock"),
+           ("toyota-files", "Toyota Files"), ("store", "Store"), ("tutorials", "Tutorials"), ("dodge-jeep-pcm-unlock", "ECU Unlock"),
            ("our-work", "Our Work"),
            ("how-it-works", "How It Works"), ("pricing", "Pricing"), ("faq", "FAQ"),
            ("about", "About"), ("contact", "Contact")],
     "ar": [("home", "الرئيسية"), ("srs-airbag-module-reset", "تصفير SRS"), ("ecu-cloning", "استنساخ ECU"),
            ("online-file-services", "خدمات الملفات"), ("tuning-file-service", "ملفات التيون"),
-           ("toyota-files", "ملفات تويوتا"), ("store", "المتجر"), ("dodge-jeep-pcm-unlock", "فتح قفل PCM"),
+           ("toyota-files", "ملفات تويوتا"), ("store", "المتجر"), ("tutorials", "تعليم"), ("dodge-jeep-pcm-unlock", "فتح قفل PCM"),
            ("our-work", "شغلنا"),
            ("how-it-works", "كيف نعمل"), ("pricing", "الأسعار"), ("faq", "الأسئلة الشائعة"),
            ("about", "من نحن"), ("contact", "تواصل معنا")],
@@ -139,7 +139,7 @@ ICON_PATHS = {
 }
 NAV_ICONS = {"home": "home", "srs-airbag-module-reset": "srs", "ecu-cloning": "ecu",
              "online-file-services": "file", "tuning-file-service": "tuning",
-             "toyota-files": "toyota", "store": "box", "dodge-jeep-pcm-unlock": "unlock", "our-work": "work",
+             "toyota-files": "toyota", "store": "box", "tutorials": "play", "dodge-jeep-pcm-unlock": "unlock", "our-work": "work",
              "how-it-works": "process", "pricing": "pricing", "faq": "faq",
              "about": "about", "contact": "contact"}
 
@@ -315,7 +315,7 @@ def header(lang, current):
 # by Yousef 09:19 and expanded to a visual site map by Yousef 09:20): the top-
 # demand destinations as compact icon tiles in demand order — Toyota Files,
 # Stock ECU Files, Software, SRS Reset, Tuning Files, ECU Unlock, ECU Cloning,
-# Home — plus one «More» tile whose expandable panel holds every remaining
+# Tutorials, Home — plus one «More» tile whose expandable panel holds every remaining
 # section, so the top stays clean and nothing becomes unreachable. On small
 # screens the Home tile folds into the More panel (logo still links home), so
 # the strip stays at 4 tidy rows of 2. The Store exists in EN/AR only, so in
@@ -366,6 +366,7 @@ def section_tiles(lang):
         ltile("tuning-file-service"),
         ltile("dodge-jeep-pcm-unlock"),
         ltile("ecu-cloning"),
+        ltile("tutorials"),
         ltile("home", extra=" tile-mob-hide"),
     ]
     tiles.append(
@@ -373,7 +374,7 @@ def section_tiles(lang):
         f'aria-controls="ac-more-panel">{icon("grid", "ic tile-ic")}'
         f'<span class="tile-t">{t["more"]}</span>{icon("chev", "ic tile-more-chev")}</button>')
     tile_slugs = {"toyota-files", "store", "srs-airbag-module-reset",
-                  "tuning-file-service", "dodge-jeep-pcm-unlock", "ecu-cloning"}
+                  "tuning-file-service", "dodge-jeep-pcm-unlock", "ecu-cloning", "tutorials"}
     more_links = [
         f'<a class="more-link more-link-mob" href="{path_of(lang, "home")}">'
         f'{icon(NAV_ICONS["home"])}<span>{nav.get("home", "Home")}</span></a>']
@@ -2604,6 +2605,147 @@ def build_product_pages():
             dests.append(product_page(lang, pn, group))
     return dests
 
+# ---------------- Tutorial bundles (store products) ----------------
+# Recorded video tutorial sets, sold exactly like the file-store
+# products: one-time purchase per bundle, PayPal checkout, secure
+# download. NO subscription (Yousef's ruling, 2027-01-01).
+#
+# THIS TABLE IS THE SINGLE PLACE bundle data/prices live on the site
+# side. Yousef hands over the actual video sets; each set becomes ONE
+# row here and the landing-page cards, the per-bundle product page,
+# the sitemap and the search index all generate from the table.
+# Before a bundle can actually be bought, the same id + price must
+# also exist in the backend catalog (Firestore — createOrder reads
+# prices server-side) and its video files must sit in the private
+# bucket under that id, exactly like a stock file.
+#
+# Empty table = the /tutorials/ landing page shows its "library being
+# prepared" state and NO bundle ships. The commented row below is the
+# schema only — never uncomment it with invented data.
+TUTORIAL_BUNDLES = [
+    # {"id": "tut-<unique-id>", "slug": "<url-slug>",
+    #  "title": "<EN title>", "titleAr": "<AR title>",
+    #  "summary": "<EN one-line contents summary>",
+    #  "summaryAr": "<AR one-line contents summary>",
+    #  "contents": ["<EN contents line>", ...],
+    #  "contentsAr": ["<AR contents line>", ...],
+    #  "price": 0, "format": "MP4", "sizeBytes": 0},
+]
+
+def _tutorial_card(lang, b):
+    url = path_of(lang, f"tutorials/{b['slug']}")
+    title = b["titleAr"] if lang == "ar" else b["title"]
+    summary = b["summaryAr"] if lang == "ar" else b["summary"]
+    contents = b["contentsAr"] if lang == "ar" else b["contents"]
+    tag = "حزمة فيديو · تنزيل" if lang == "ar" else "Video Bundle · Download"
+    details = "المحتويات الكاملة والدفع" if lang == "ar" else "Full contents & checkout"
+    policy = ("تنزيل آمن بعد الدفع بـPayPal — المنتجات الرقمية لا تُسترجع بعد التنزيل."
+              if lang == "ar" else
+              "Secure download after PayPal payment — digital products are non-refundable after download.")
+    items = "".join(f"<li>{c}</li>" for c in contents)
+    return (f'<article class="card product-card"><span class="tag">{tag}</span>'
+            f'<h3>{title}</h3><p>{summary}</p><ul class="check-list">{items}</ul>'
+            f'<div class="price">${b["price"]:g}</div>'
+            f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{b["id"]}"></div>'
+            f'<div data-ac-confirm></div>'
+            f'<p class="buy-note">{_add_cart_btn(lang, b, title)} <a href="{url}">{details}</a></p>'
+            f'<p class="buy-policy">{policy}</p></div></article>')
+
+def _tutorial_cards(lang):
+    return "".join(_tutorial_card(lang, b) for b in TUTORIAL_BUNDLES)
+
+def _tutorial_ld(lang, b):
+    return ld({"@context": "https://schema.org", "@type": "Product",
+               "name": b["title"], "category": "Recorded video tutorial bundle",
+               "description": b["summary"],
+               "brand": {"@type": "Brand", "name": "Advance Checkup"},
+               "offers": {"@type": "Offer", "price": f"{b['price']:.2f}", "priceCurrency": "USD",
+                          "availability": "https://schema.org/InStock",
+                          "url": BASE + path_of("en", f"tutorials/{b['slug']}")}})
+
+def tutorial_page(lang, b):
+    slug = f"tutorials/{b['slug']}"
+    back = path_of(lang, "tutorials")
+    title_t = b["titleAr"] if lang == "ar" else b["title"]
+    summary = b["summaryAr"] if lang == "ar" else b["summary"]
+    contents = b["contentsAr"] if lang == "ar" else b["contents"]
+    items = "".join(f"<li>{c}</li>" for c in contents)
+    size_bit = f" · {_mb(b['sizeBytes'])}" if b.get("sizeBytes") else ""
+    if lang == "en":
+        title = f"{b['title']} — Video Tutorial Bundle | Advance Checkup"
+        desc = (f"Buy the recorded video tutorial bundle “{b['title']}”: {b['summary']} "
+                f"One-time PayPal payment, secure download — yours to keep, no subscription.")
+        body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Tutorials · Video Bundle</span>
+<h1>{title_t}</h1>
+<p>{summary}</p>
+<div class="trust-badges"><span class="badge">✓ Complete recorded set</span><span class="badge">✓ One-time payment — no subscription</span><span class="badge">✓ Secure download after payment</span></div>
+<div class="hero-buy"><div class="price price-lg">${b['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{b['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_add_cart_btn(lang, b, title_t)}</p></div>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">All tutorial bundles</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>What's inside</h2><p>The complete contents of this bundle — listed in full before you pay.</p></div>
+<ul class="check-list">{items}</ul>
+<div class="grid grid-2" style="margin-top:26px">
+<div class="note-box"><h3>How delivery works</h3><ul class="check-list">
+<li>Payment confirmed → your download link appears on this page instantly</li>
+<li>Link valid for <strong>7 days</strong>, up to <strong>3 downloads</strong>, tied to your order</li>
+<li>Bundle delivered exactly as listed: {b['format']} video{size_bit}</li>
+<li>Digital products are <strong>non-refundable after download</strong> — if a file arrives corrupt, tell us and we replace it</li>
+</ul></div>
+<div class="note-box"><h3>Lost your link?</h3><p>Recover it with your PayPal order ID and the payer email:</p>
+<form data-ac-recover style="margin-top:12px">
+<p><label>PayPal order ID<br><input name="orderId" required style="width:100%"></label></p>
+<p><label>Payer email<br><input name="email" type="email" required style="width:100%"></label></p>
+<p><button class="btn btn-ghost btn-sm" type="submit">Recover my download link</button></p>
+<div data-ac-recover-out></div>
+</form></div>
+</div>
+</div></section>
+"""
+    else:
+        title = f"{b['titleAr']} — حزمة شروحات فيديو | أدفانس تشيك أب"
+        desc = (f"اشترِ حزمة الشروحات المسجلة «{b['titleAr']}»: {b['summaryAr']} "
+                f"دفعة وحدة بـPayPal وتنزيل آمن — تبقى عندك، بدون اشتراك.")
+        body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">تعليم · حزمة فيديو</span>
+<h1>{title_t}</h1>
+<p>{summary}</p>
+<div class="trust-badges"><span class="badge">✓ مجموعة مسجلة كاملة</span><span class="badge">✓ دفعة وحدة — بدون اشتراك</span><span class="badge">✓ تنزيل آمن بعد الدفع</span></div>
+<div class="hero-buy"><div class="price price-lg">${b['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{b['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_add_cart_btn(lang, b, title_t)}</p></div>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">كل حزم التعليم</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>شنو داخلها</h2><p>محتويات هالحزمة كاملة — مذكورة بالكامل قبل ما تدفع.</p></div>
+<ul class="check-list">{items}</ul>
+<div class="grid grid-2" style="margin-top:26px">
+<div class="note-box"><h3>كيف يمشي التسليم</h3><ul class="check-list">
+<li>يتأكد الدفع → يظهر رابط تنزيلك في هالصفحة فورًا</li>
+<li>الرابط صالح <strong>٧ أيام</strong> ولغاية <strong>3 تنزيلات</strong> ومربوط بطلبك</li>
+<li>الحزمة تُسلَّم مثل ما هي مذكورة بالضبط: فيديو {b['format']}{size_bit}</li>
+<li>المنتجات الرقمية <strong>لا تُسترجع بعد التنزيل</strong> — وإذا وصل ملف تالف، قول لنا ونستبدله</li>
+</ul></div>
+<div class="note-box"><h3>أضعت رابطك؟</h3><p>استرجعه برقم طلب PayPal وبريد الدافع:</p>
+<form data-ac-recover style="margin-top:12px">
+<p><label>رقم طلب PayPal<br><input name="orderId" required style="width:100%"></label></p>
+<p><label>بريد الدافع<br><input name="email" type="email" required style="width:100%"></label></p>
+<p><button class="btn btn-ghost btn-sm" type="submit">استرجع رابط التنزيل</button></p>
+<div data-ac-recover-out></div>
+</form></div>
+</div>
+</div></section>
+"""
+    return page(lang, slug, title, desc, body, _tutorial_ld(lang, b) + CHECKOUT_SCRIPT)
+
+def build_tutorial_pages():
+    dests = []
+    for b in TUTORIAL_BUNDLES:
+        for lang in ("en", "ar"):
+            dests.append(tutorial_page(lang, b))
+    return dests
+
 def account_page(lang):
     """Optional customer account (2026-12-31). The page shell is
     static; account.js renders sign-in / registration / profile /
@@ -3575,6 +3717,94 @@ def ar_store():
                 "اشترِ ملفات معايرة أصلية بتنزيل آمن، واطلب قطعًا مفحوصة على الطاولة — كمبيوترات SRS ووحدات ECU بديلة ومفاتيح وعدادات — تُسعّر برقم القطعة وتُشحن للعالم.",
                 body, head1 + CHECKOUT_SCRIPT)
 
+def en_tutorials():
+    if TUTORIAL_BUNDLES:
+        catalog = (f'<div class="section-head"><span class="eyebrow">The Bundles</span><h2>Pick your bundle</h2>'
+                   f'<p>Every bundle is a one-time purchase — pay once with PayPal, download it and keep it. No subscription, no recurring charges.</p></div>'
+                   f'<div class="grid grid-3">{_tutorial_cards("en")}</div>')
+    else:
+        catalog = (f'<div class="note-box"><h3>The library is being prepared</h3>'
+                   f'<p>The first recorded bundles are being put together now. When a bundle is ready it appears here as a normal store product — one fixed price, PayPal checkout, secure download. '
+                   f'Want a specific topic covered, or a heads-up when the first bundle lands? Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>')
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">Tutorials</span>
+<h1>Programming tutorials — recorded video bundles</h1>
+<p>Ready-recorded video tutorial sets from the bench: ECU programming, SRS airbag systems, and immobilizer &amp; key work — step by step, on real modules and real tools. Buy the bundle you need <strong>once</strong>: download it and it is yours to keep. No subscription, nothing renews.</p>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">What You Get</span><h2>Built for the bench, not the classroom</h2></div>
+<div class="grid grid-3">
+<article class="card"><h3>The complete set</h3><p>Each bundle is the full recorded set for its topic — every video in the set, in order. Not a teaser, not a sample.</p></article>
+<article class="card"><h3>Yours to keep</h3><p>One payment, then download the bundle and keep the files. Come back to them any time, at your own pace.</p></article>
+<article class="card"><h3>Watch anywhere</h3><p>Standard video files that play on phone, tablet and computer — at the bench, in the workshop, or offline once downloaded.</p></article>
+</div>
+<div class="section-head" style="margin-top:38px"><span class="eyebrow">Topics</span><h2>What the library covers</h2></div>
+<div class="grid grid-3">
+<article class="card"><h3>ECU programming</h3><p>Reading, writing, cloning and recovering engine computers with professional bench tools.</p></article>
+<article class="card"><h3>SRS airbag systems</h3><p>Crash-data reset and module work on the bench — from reading the dump to a verified clear.</p></article>
+<article class="card"><h3>Immobilizer &amp; keys</h3><p>Immo data, key programming, and the module-side work behind them.</p></article>
+</div>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">How It Works</span><h2>Three steps, once</h2></div>
+{steps_html([("Pick your bundle", "Choose the set that matches what you want to learn — its full contents are listed on the bundle's own page before you pay."),
+             ("Pay once with PayPal", "One fixed price, by card or PayPal balance. There is no subscription and nothing renews."),
+             ("Download & keep", "Your secure download link appears on screen and by email — valid 7 days, up to 3 downloads. The files stay yours to rewatch.")])}
+</div></section>
+<section><div class="wrap">
+{catalog}
+</div></section>
+{cta_band("en", "Looking for a topic?", "Tell us what you want to learn — new bundles are added as sets are completed, and requests shape what comes next.", "Ask Us")}
+"""
+    return page("en", "tutorials", "Tutorials — ECU Programming, SRS & Immobilizer Video Bundles | Advance Checkup",
+                "Recorded video tutorial bundles for ECU programming, SRS airbag reset and immobilizer work. One-time purchase by PayPal, secure download, yours to keep — no subscription.",
+                body, CHECKOUT_SCRIPT)
+
+def ar_tutorials():
+    if TUTORIAL_BUNDLES:
+        catalog = (f'<div class="section-head"><span class="eyebrow">الحزم</span><h2>اختر حزمتك</h2>'
+                   f'<p>كل حزمة شراء مرة وحدة — ادفع مرة بـPayPal، نزّلها وخلّها عندك. بدون اشتراك وبدون دفعات متكررة.</p></div>'
+                   f'<div class="grid grid-3">{_tutorial_cards("ar")}</div>')
+    else:
+        catalog = (f'<div class="note-box"><h3>المكتبة قيد التجهيز</h3>'
+                   f'<p>أول الحزم المسجلة تُجهَّز الحين. لما تجهز أي حزمة بتظهر هنا كمنتج متجر عادي — سعر ثابت واحد، دفع بـPayPal، تنزيل آمن. '
+                   f'تبي موضوع معين يتغطى، أو تنبيه لما تنزل أول حزمة؟ راسلنا على <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>')
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">تعليم</span>
+<h1>شروحات البرمجة — حزم فيديو مسجلة</h1>
+<p>حزم شروحات فيديو جاهزة ومسجلة من على الطاولة: برمجة كمبيوترات ECU، وأنظمة الإيرباق SRS، وشغل الإيموبلايزر والمفاتيح — خطوة بخطوة، على كمبيوترات حقيقية وبأدوات حقيقية. اشترِ الحزمة اللي تحتاجها <strong>مرة وحدة</strong>: نزّلها وتبقى عندك. بدون اشتراك، ولا شيء يتجدد.</p>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">شنو تحصل</span><h2>مصنوعة للطاولة، مو للفصل</h2></div>
+<div class="grid grid-3">
+<article class="card"><h3>المجموعة كاملة</h3><p>كل حزمة هي المجموعة المسجلة كاملة لموضوعها — كل فيديوهات المجموعة، بالترتيب. مو مقطع تجريبي ولا عينة.</p></article>
+<article class="card"><h3>تبقى عندك</h3><p>دفعة وحدة، وبعدها تنزّل الحزمة وتحتفظ بالملفات. ارجع لها أي وقت، وبراحتك.</p></article>
+<article class="card"><h3>شاهدها بأي مكان</h3><p>ملفات فيديو قياسية تشتغل على الجوال والتابلت والكمبيوتر — على الطاولة، في الورشة، أو بدون نت بعد التنزيل.</p></article>
+</div>
+<div class="section-head" style="margin-top:38px"><span class="eyebrow">المواضيع</span><h2>شنو تغطي المكتبة</h2></div>
+<div class="grid grid-3">
+<article class="card"><h3>برمجة الكمبيوترات ECU</h3><p>قراءة وكتابة واستنساخ واسترجاع كمبيوترات المحرك بأدوات طاولة احترافية.</p></article>
+<article class="card"><h3>أنظمة الإيرباق SRS</h3><p>تصفير بيانات الحوادث وشغل الكمبيوتر على الطاولة — من قراءة الذاكرة إلى تصفير متحقق منه.</p></article>
+<article class="card"><h3>الإيموبلايزر والمفاتيح</h3><p>بيانات الإيمو وبرمجة المفاتيح والشغل اللي وراها من جهة الكمبيوتر.</p></article>
+</div>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">كيف تمشي</span><h2>ثلاث خطوات، مرة وحدة</h2></div>
+{steps_html([("اختر حزمتك", "اختر المجموعة اللي تناسب اللي تبي تتعلمه — محتوياتها الكاملة مذكورة في صفحة الحزمة نفسها قبل ما تدفع."),
+             ("ادفع مرة وحدة بـPayPal", "سعر ثابت واحد، ببطاقة أو رصيد PayPal. ما في اشتراك ولا شيء يتجدد."),
+             ("نزّل واحتفظ فيها", "رابط تنزيلك الآمن يظهر على الشاشة ويوصلك بالإيميل — صالح ٧ أيام ولغاية 3 تنزيلات. والملفات تبقى عندك ترجع لها متى ما بغيت.")])}
+</div></section>
+<section><div class="wrap">
+{catalog}
+</div></section>
+{cta_band("ar", "تدور موضوع معين؟", "قول لنا شنو تبي تتعلم — الحزم الجديدة تنضاف كل ما تجهز مجموعة، والطلبات تشكّل اللي يجي بعدها.", "اسألنا")}
+"""
+    return page("ar", "tutorials", "تعليم — حزم فيديو برمجة ECU وتصفير SRS والإيموبلايزر | أدفانس تشيك أب",
+                "حزم شروحات فيديو مسجلة لبرمجة كمبيوترات ECU وتصفير SRS وشغل الإيموبلايزر. شراء مرة وحدة بـPayPal وتنزيل آمن يبقى عندك — بدون اشتراك.",
+                body, CHECKOUT_SCRIPT)
+
 # ---------------- Extra languages renderer (i18n_core) ----------------
 CORE_IMG = {"srs": "srs-module.webp", "ecu": "ecu-board.webp", "files": "svc-files.webp",
             "tuning": "svc-tuning.webp", "toyota": "toyota-lc.webp", "work": "work-isuzu.webp",
@@ -4204,6 +4434,11 @@ def build_search_assets():
         "our work bench jobs photos videos reels warranty شغلنا صور فيديو ضمان")
     add("/{L}store/", "Store — Files, Software & Parts", "المتجر — ملفات وبرامج وقطع", "Store", "المتجر",
         "store shop buy files software parts متجر شراء ملفات برامج قطع")
+    add("/{L}tutorials/", "Tutorials — Recorded Video Bundles", "تعليم — حزم فيديو مسجلة", "Tutorials", "تعليم",
+        "tutorials video bundles courses lessons ecu programming srs immobilizer تعليم شروحات فيديو حزم دروس برمجة")
+    for b in TUTORIAL_BUNDLES:
+        add(f"/{{L}}tutorials/{b['slug']}/", b["title"], b["titleAr"], "Tutorials", "تعليم",
+            f"tutorial video bundle {b['title'].lower()} {b['titleAr']} شروحات فيديو حزمة تعليم")
     # FAQ entries
     for (q_en, _a), (q_ar, _b) in zip(FAQS_EN, FAQS_AR):
         add("/{L}faq/", q_en, q_ar, "FAQ", "الأسئلة الشائعة", f"{q_en} {q_ar}")
@@ -4263,6 +4498,14 @@ def build_extras():
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.6</priority></url>")
     for p in STOCK_PRODUCTS:
         pslug = f"toyota-files/{p['partNumber'].lower()}"
+        for lang in ("en", "ar"):
+            loc = BASE + path_of(lang, pslug)
+            alts = "".join(
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+            alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
+            sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
+    for b in TUTORIAL_BUNDLES:
+        pslug = f"tutorials/{b['slug']}"
         for lang in ("en", "ar"):
             loc = BASE + path_of(lang, pslug)
             alts = "".join(
@@ -4339,8 +4582,8 @@ def build_extras():
 
 if __name__ == "__main__":
     built = []
-    for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_how, en_pricing, en_faq, en_about, en_contact, en_search, en_account,
-               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
+    for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_tutorials, en_how, en_pricing, en_faq, en_about, en_contact, en_search, en_account,
+               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_tutorials, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
         built.append(fn())
     for lang in ("en", "ar"):
         for gslug in GUIDES:
@@ -4349,6 +4592,7 @@ if __name__ == "__main__":
         for slug in CORE_SLUGS:
             built.append(core_page(lang, slug))
     built += build_product_pages()
+    built += build_tutorial_pages()
     built += build_stock_pagination()
     built += build_category_pages()
     built += build_toyota_redirect_stubs()

@@ -78,3 +78,28 @@
 ### Deploy note — 2027-01-01: YouTube channel wired
 - Change: build.py `YT_URL` set to https://www.youtube.com/@advance_checkup (was ""); single-constant change, nothing else touched. All YouTube icons/links + JSON-LD sameAs now point to the live channel; `data-yt-slot="pending"` placeholders gone (EN + AR homepages verified locally).
 - Package: deploy-youtube-link-2027-01-01.zip (Codespace route). Commit/Pages/live-verify: recorded by the deploying run.
+
+### Build note — 2027-01-01: Tutorials / تعليم section (bundles) — **NOT DEPLOYED**
+- Change (Yousef's corrected model, 2027-01-01): tutorials are sold as one-time video BUNDLES in the store system — NO subscription anywhere (the only "subscription" strings on the pages are negations: "no subscription, nothing renews").
+- New: slug `tutorials` in PAGES + NAV (EN "Tutorials" / AR "تعليم", play icon) + a top site-map tile after ECU Cloning (all languages; extra languages fall back to the EN page like ECU Unlock) + landing pages /tutorials/ (30,098 B) and /ar/tutorials/ (32,440 B) + sitemap entries + site-search entry.
+- Bundle framework: `TUTORIAL_BUNDLES` table in build.py is the single editable place for bundle data/prices; `_tutorial_card` / `tutorial_page` / `build_tutorial_pages` generate landing cards, per-bundle product pages (/tutorials/<slug>/, EN+AR), sitemap + search entries in the store pattern (ac-buy mount, Add to Cart, 7-day/3-download delivery terms). Table is EMPTY (schema shown as a comment) — the landing pages ship in their "library being prepared" state; no invented titles, prices or counts anywhere. Template dry-run verified with a throwaway bundle (nothing written).
+- Note for stocking day: a bundle becomes purchasable only when the same id + price also exists in the backend catalog (Firestore) and its video files sit in the private bucket — same rule as stock files.
+- Package: deploy-tutorials-bundles-2027-01-01.zip prepared, awaiting Yousef's approval of the exact piece. NOT deployed.
+## Perf measurement — 2027-01-01 07:33 (local)
+
+| Page | HTML bytes | gzip / ttfb | total | |
+|---|---:|---:|---:|---|
+| / | 46,561 | 9,707 |  |  |
+| /store/ | 233,782 | 13,146 |  |  |
+| /store/page/2/ | 196,667 | 10,071 |  |  |
+| /toyota-files/ | 64,630 | 12,813 |  |  |
+| /toyota-files/camry/ | 155,521 | 10,258 |  |  |
+| /toyota-files/camry/page/2/ | 134,984 | 9,264 |  |  |
+| /toyota-files/89170-02d80/ | 33,756 | 7,112 |  |  |
+| /ar/store/ | 246,069 | 14,225 |  |  |
+| /ar/toyota-files/ | 70,001 | 13,828 |  |  |
+| /ar/toyota-files/camry/ | 162,077 | 11,039 |  |  |
+| /search/ | 26,544 | 5,731 |  |  |
+| /tutorials/ | 30,098 | 6,835 |  |  |
+| /ar/tutorials/ | 32,440 | 7,385 |  |  |
+
