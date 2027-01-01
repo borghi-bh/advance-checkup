@@ -311,12 +311,17 @@ def header(lang, current):
 <div class="header-cta">{lang_menu(lang, current)}<a class="icon-btn" href="{path_of(lang, 'account')}" data-ac-account-link aria-label="{"حسابي" if lang == "ar" else "My Account"}" title="{"حسابي" if lang == "ar" else "My Account"}">{icon("user")}</a><button class="icon-btn ac-cart-btn" type="button" data-ac-cart-open aria-label="{"السلة" if lang == "ar" else "Cart"}" title="{"السلة" if lang == "ar" else "Cart"}">{icon("basket")}<span class="ac-cart-count" data-ac-cart-count style="display:none">0</span></button><button class="btn btn-sm js-request" type="button">{icon("request")}{s['order']}</button></div>
 </div></header>"""
 
-# Homepage section tiles (2027-01-01 redesign, refined by Yousef 09:04): a clean
-# row of ONLY the main branches — Toyota Files, Stock ECU Files, Software — plus
-# one «More» tile whose expandable panel holds every remaining section, so the
-# top stays clean and nothing becomes unreachable. Photos verified in
-# STOCK-MANIFEST. The Store exists in EN/AR only, so in the extra languages the
-# Stock/Software tiles link to the English store (same as the header behaviour).
+# Homepage site-map strip (2027-01-01 redesign; moved directly under the header
+# by Yousef 09:19 and expanded to a visual site map by Yousef 09:20): the top-
+# demand destinations as compact icon tiles in demand order — Toyota Files,
+# Stock ECU Files, Software, SRS Reset, Tuning Files, ECU Unlock, ECU Cloning,
+# Home — plus one «More» tile whose expandable panel holds every remaining
+# section, so the top stays clean and nothing becomes unreachable. On small
+# screens the Home tile folds into the More panel (logo still links home), so
+# the strip stays at 4 tidy rows of 2. The Store exists in EN/AR only, so in
+# the extra languages the Stock/Software tiles link to the English store (same
+# as the header behaviour); any tile slug without a page in the current
+# language (e.g. ECU Unlock in the extra languages) falls back to English too.
 TILE_TEXT = {
     "en": dict(stock="Stock ECU Files", software="Software", more="More",
                head=("Shop by Section", "The main branches — everything else lives under «More»")),
@@ -336,29 +341,44 @@ TILE_TEXT = {
                head=("Comprar por secção", "")),
 }
 
-def _tile(href, img, ic, label):
-    return (f'<a class="tile" href="{href}">'
-            f'<span class="tile-media"><img src="/assets/img/{img}" alt="{label}" loading="lazy"></span>'
-            f'<span class="tile-body">{icon(ic)}<span class="tile-t">{label}</span>'
-            f'{icon("arrow", "ic tile-arrow")}</span></a>')
-
 def section_tiles(lang):
-    nav = dict(nav_for(lang))
+    nav_list = nav_for(lang)
+    nav = dict(nav_list)
+    en_nav = dict(NAV["en"])
     t = TILE_TEXT.get(lang, TILE_TEXT["en"])
     store_lang = lang if lang in ("en", "ar") else "en"
+
+    def href_for(slug):
+        return path_of(lang, slug) if slug in nav else path_of("en", slug)
+
+    def ltile(slug, label=None, ic=None, extra=""):
+        return (f'<a class="tile{extra}" href="{href_for(slug)}">'
+                f'{icon(ic or NAV_ICONS[slug], "ic tile-ic")}'
+                f'<span class="tile-t">{label or nav.get(slug) or en_nav.get(slug, slug)}</span></a>')
+
     tiles = [
-        _tile(path_of(lang, "toyota-files"), "toyota-lc.webp", "toyota",
-              nav.get("toyota-files", "Toyota Files")),
-        _tile(path_of(store_lang, "store"), "bench-programming.webp", "ecu", t["stock"]),
-        _tile(path_of(store_lang, "store") + "#files", "svc-files.webp", "file", t["software"]),
+        ltile("toyota-files"),
+        (f'<a class="tile" href="{path_of(store_lang, "store")}">'
+         f'{icon("ecu", "ic tile-ic")}<span class="tile-t">{t["stock"]}</span></a>'),
+        (f'<a class="tile" href="{path_of(store_lang, "store")}#files">'
+         f'{icon("file", "ic tile-ic")}<span class="tile-t">{t["software"]}</span></a>'),
+        ltile("srs-airbag-module-reset"),
+        ltile("tuning-file-service"),
+        ltile("dodge-jeep-pcm-unlock"),
+        ltile("ecu-cloning"),
+        ltile("home", extra=" tile-mob-hide"),
     ]
     tiles.append(
         f'<button class="tile tile-more" type="button" aria-expanded="false" '
-        f'aria-controls="ac-more-panel">{icon("grid", "ic tile-more-ic")}'
+        f'aria-controls="ac-more-panel">{icon("grid", "ic tile-ic")}'
         f'<span class="tile-t">{t["more"]}</span>{icon("chev", "ic tile-more-chev")}</button>')
-    more_links = []
-    for slug, label in nav_for(lang):
-        if slug in ("home", "toyota-files", "store"):
+    tile_slugs = {"toyota-files", "store", "srs-airbag-module-reset",
+                  "tuning-file-service", "dodge-jeep-pcm-unlock", "ecu-cloning"}
+    more_links = [
+        f'<a class="more-link more-link-mob" href="{path_of(lang, "home")}">'
+        f'{icon(NAV_ICONS["home"])}<span>{nav.get("home", "Home")}</span></a>']
+    for slug, label in nav_list:
+        if slug in tile_slugs or slug == "home":
             continue
         more_links.append(
             f'<a class="more-link" href="{path_of(lang, slug)}">{icon(NAV_ICONS[slug])}<span>{label}</span></a>')
@@ -834,6 +854,8 @@ def calculator(lang):
 def en_home():
     org = business_ld("Worldwide mail-in SRS airbag module reset, ECU cloning & programming and PCM unlock service — customers in every country.")
     body = f"""
+{section_tiles("en")}
+
 <section class="hero"><div class="wrap hero-grid">
 <div>
 <span class="eyebrow">Worldwide Mail-In Service</span>
@@ -846,8 +868,6 @@ def en_home():
 <figure class="duo-side"><img src="/assets/img/ecu-board.webp" alt="Open car computer (ECU) on the bench in boot mode, circuit board exposed during programming" width="720" height="1280"><span class="hero-badge">Real bench work — our own workshop photo</span></figure>
 </div>
 </div></section>
-
-{section_tiles("en")}
 
 <div class="trust-strip"><div class="wrap trust-grid">
 <div class="trust-item"><span class="t-num">24h</span><span class="t-lab">SRS bench turnaround</span></div>
@@ -1390,6 +1410,8 @@ def en_contact():
 def ar_home():
     org = business_ld("خدمة بريد عالمية لتصفير كمبيوترات الإيرباق SRS واستنساخ وبرمجة كمبيوترات ECU وفتح قفل PCM — عملاء في كل بلد.")
     body = f"""
+{section_tiles("ar")}
+
 <section class="hero"><div class="wrap hero-grid">
 <div>
 <span class="eyebrow">خدمة بريد عالمية</span>
@@ -1402,8 +1424,6 @@ def ar_home():
 <figure class="duo-side"><img src="/assets/img/ecu-board.webp" alt="كمبيوتر سيارة مفتوح على طاولة العمل بوضع البوت — اللوحة الإلكترونية ظاهرة أثناء البرمجة" width="720" height="1280"><span class="hero-badge">شغل حقيقي من طاولة عملنا — صورة ورشتنا نفسها</span></figure>
 </div>
 </div></section>
-
-{section_tiles("ar")}
 
 <div class="trust-strip"><div class="wrap trust-grid">
 <div class="trust-item"><span class="t-num">24 ساعة</span><span class="t-lab">تنفيذ تصفير SRS على الطاولة</span></div>
@@ -3567,11 +3587,12 @@ def core_page(lang, slug):
     d = I18N_CORE[lang]
     p = d["pages"][slug]
     ui = d["ui"]
-    out = [f'<section class="page-hero"><div class="wrap"><span class="eyebrow">{p.get("eyebrow", "")}</span>'
-           f'<h1>{p["h1"]}</h1><p>{p["intro"]}</p>'
-           f'<div class="hero-actions"><button class="btn js-request" type="button">{ui["order"]}</button></div></div></section>']
+    out = []
     if slug == "home":
         out.append(section_tiles(lang))
+    out.append(f'<section class="page-hero"><div class="wrap"><span class="eyebrow">{p.get("eyebrow", "")}</span>'
+           f'<h1>{p["h1"]}</h1><p>{p["intro"]}</p>'
+           f'<div class="hero-actions"><button class="btn js-request" type="button">{ui["order"]}</button></div></div></section>')
     secs = p.get("sections", [])
     for i, s in enumerate(secs):
         cls = ' class="section-alt"' if i % 2 == 1 else ""

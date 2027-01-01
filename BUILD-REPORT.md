@@ -170,3 +170,40 @@ Full patch list for the second deploy round: see **CHANGED-FILES.md** (diffed ag
   1920 EN, 390 AR RTL, store add-to-cart → badge → drawer flow, More-panel
   click-through to SRS (EN) and ECU Cloning (AR), request modal, language menu),
   zero errors from site JS. NOT deployed — deploy ZIP handed to the parent agent.
+
+## 2027-01-01 — Site-map strip moved under the header + expanded (owner's orders 09:19 + 09:20)
+
+- **Position:** the homepage tiles block now renders FIRST in the body — directly
+  under the site header, above the hero — on the EN and AR homepages and the 6
+  extra-language homepages (in `core_page` the tiles are emitted before the
+  page-hero). Rest of the page order unchanged (hero → trust strip → sections).
+- **Expanded strip (09:20 refinement):** the strip is now a visual site map of
+  the top-demand destinations, in demand order — Toyota Files · Stock ECU
+  Files · Software · SRS Reset · Tuning Files · ECU Unlock · ECU Cloning ·
+  Home — plus «More». The tiles were redesigned from photo cards to uniform
+  compact icon tiles so all 9 fit tastefully: desktop = a single row of 9;
+  ≤1023px = 3 per row; ≤640px = 2 per row × 4 rows, with the Home tile folded
+  into the More panel on small screens only (mobile-only panel link; the logo
+  still links home, and the panel Home link is hidden above 640px).
+- **More panel** now holds exactly the non-tile sections: File Services · Our
+  Work · How It Works · Pricing · FAQ · About · Contact (About drops out in
+  the extra languages, which have no About page — same as their nav).
+  Extra-language fallbacks: Stock/Software → English store (as before); ECU
+  Unlock → English page (no core page exists in the extra languages).
+- **Mobile fit:** the strip is 389px tall at 390px wide and the hero still
+  starts inside the first screen (hero top: EN 801px, AR 668px, of an 844px
+  viewport). On ≤640px the strip head keeps only its eyebrow label (the H2
+  line shows on tablet/desktop only) to protect that fit. Two cascade fixes
+  were needed along the way (`.tile-mob-hide` / `.more-link-mob` needed
+  higher-specificity selectors to beat the base `.tile` / `.more-link`
+  display rules defined later in the stylesheet).
+- **Gates:** measure.py — / 46,134 → 45,806 B; /store/ 233,414 B;
+  /toyota-files/ 64,262 B; every listing page still under the ~250 KB budget;
+  sitemap unchanged at 906 URLs. Headless Playwright: **35/35 PASS**
+  (390×844 EN+AR + 1920 EN): tiles flush under the header and above the hero,
+  9 tiles (8 visible on mobile in exactly 4 rows; single row on desktop),
+  More panel opens with click-through to Pricing (EN+AR), SRS tile
+  click-through (EN+AR), hero images loaded, no tile overlap, no horizontal
+  overflow, zero site JS errors (only sandbox proxy noise for external CDNs).
+  Screenshots visually inspected. NOT deployed — deploy ZIP handed to the
+  parent agent.
