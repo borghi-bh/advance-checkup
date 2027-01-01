@@ -19,7 +19,7 @@ TT_URL = "https://www.tiktok.com/@advance_checkup"
 # YouTube: dedicated Advance Checkup channel does not exist yet (created later with
 # Yousef's Google sign-in). Set YT_URL to the channel URL the moment it exists —
 # this single constant wires every YouTube icon/link on the site.
-YT_URL = ""
+YT_URL = "https://www.youtube.com/@advance_checkup"
 
 PAGES = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services",
          "tuning-file-service", "toyota-files", "store", "dodge-jeep-pcm-unlock", "our-work",
