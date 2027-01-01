@@ -29,16 +29,22 @@ PAGES = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services
 CORE_SLUGS = ["home", "srs-airbag-module-reset", "ecu-cloning", "online-file-services",
               "tuning-file-service", "toyota-files", "our-work", "how-it-works",
               "pricing", "faq", "contact"]
-# Sections that exist in English only (Yousef's order, 2027-01-01: Tutorials
-# is EN-only — no /ar/ version). For these slugs there is no Arabic page:
-# the Arabic nav entry and homepage tile link to the English page, the
-# language menu falls back to that language's home, hreflang/sitemap list
-# the English URL only, and search results link to the English page.
-EN_ONLY_SLUGS = {"tutorials"}
+# Sections that exist in English only. For these slugs there is no Arabic
+# page: the Arabic nav entry and homepage tile link to the English page,
+# the language menu falls back to that language's home, hreflang/sitemap
+# list the English URL only, and search results link to the English page.
+# Currently EMPTY: Tutorials was EN-only for a few hours on 2027-01-01,
+# then Yousef reversed the ruling the same day — «تعليم» has a full Arabic
+# page again and behaves like every other bilingual section.
+EN_ONLY_SLUGS = set()
 try:
     from i18n_core import CORE as I18N_CORE
 except Exception:
     I18N_CORE = {}
+try:
+    from i18n_full import FULL as I18N_FULL, GUIDES_XL, LIB_CATS_XL, STUB_XL, HEX_XL, HEX_CAP_XL
+except Exception:
+    I18N_FULL, GUIDES_XL, LIB_CATS_XL, STUB_XL, HEX_XL, HEX_CAP_XL = {}, {}, {}, {}, {}, {}
 EXTRA_LANGS = [l for l in ("es", "fr", "de", "ru", "tr", "pt") if l in I18N_CORE]
 ALL_LANGS = ["en", "ar"] + EXTRA_LANGS
 LANG_NAMES = {"en": "English", "ar": "العربية", "es": "Español", "fr": "Français",
@@ -69,8 +75,9 @@ LIB_CATS = {
 
 def lib_nav(lang, local=False):
     base = "" if local else path_of(lang, "toyota-files")
-    items = "".join(f'<a class="pill" href="{base}#{k}">{v}</a>' for k, v in LIB_CATS[lang])
-    title = "File library sections:" if lang == "en" else "أقسام مكتبة الملفات:"
+    cats = LIB_CATS.get(lang) or LIB_CATS_XL.get(lang) or LIB_CATS["en"]
+    items = "".join(f'<a class="pill" href="{base}#{k}">{v}</a>' for k, v in cats)
+    title = {"en": "File library sections:", "ar": "أقسام مكتبة الملفات:"}.get(lang, "File library sections:")
     return f'<div class="lib-nav"><span class="lib-nav-title">{title}</span>{items}</div>'
 
 def path_of(lang, slug):
@@ -93,10 +100,10 @@ def nav_path(lang, slug):
 def nav_for(lang):
     if lang in NAV:
         return NAV[lang]
-    d = I18N_CORE.get(lang, {}).get("nav", {})
+    d = dict(I18N_CORE.get(lang, {}).get("nav", {}))
+    d.update(I18N_FULL.get(lang, {}).get("nav", {}))
     base = NAV["en"]
-    return [(slug, d.get(slug, label)) for slug, label in base
-            if slug in CORE_SLUGS]
+    return [(slug, d.get(slug, label)) for slug, label in base]
 
 NAV = {
     "en": [("home", "Home"), ("srs-airbag-module-reset", "SRS Reset"), ("ecu-cloning", "ECU Cloning"),
@@ -293,7 +300,7 @@ def lang_menu(lang, current):
             continue
         if current in EN_ONLY_SLUGS and l != "en":
             href = path_of(l, "home")
-        elif l in ("en", "ar") or current in CORE_SLUGS:
+        elif current and (current in PAGES or current in GUIDES or current in ("search", "account") or "/" in current):
             href = path_of(l, current)
         else:
             href = path_of(l, "home")
@@ -313,7 +320,7 @@ def header(lang, current):
         f'<li><a href="{nav_path(lang, slug)}"{" aria-current=\"page\"" if slug == current else ""}>{icon(NAV_ICONS[slug])}<span>{label}</span></a></li>'
         for slug, label in nav)
     search = ""
-    if lang in ("en", "ar"):
+    if True:
         search = (f'<form class="site-search" role="search" action="{path_of(lang, "search")}" method="get" '
                   f'autocomplete="off"><input type="search" name="q" placeholder="{s["search_ph"]}" '
                   f'aria-label="{s["search_title"]}"><div class="search-panel" hidden></div></form>')
@@ -361,7 +368,7 @@ def section_tiles(lang):
     nav = dict(nav_list)
     en_nav = dict(NAV["en"])
     t = TILE_TEXT.get(lang, TILE_TEXT["en"])
-    store_lang = lang if lang in ("en", "ar") else "en"
+    store_lang = lang
 
     def href_for(slug):
         return nav_path(lang, slug) if slug in nav else path_of("en", slug)
@@ -450,9 +457,12 @@ def footer(lang):
     comp = "".join(f'<li><a href="{path_of(lang, x)}">{icon(NAV_ICONS[x])}{nav[x]}</a></li>' for x in
                    ["our-work", "how-it-works", "pricing", "faq", "about", "contact"] if x in nav)
     guides = ""
-    if lang in ("en", "ar"):
+    if lang in GUIDE_CRUMB:
         guides = (f'<div class="footer-guides"><span>{"Guides & Knowledge:" if lang == "en" else "أدلة ومعرفة:"}</span>'
                   + "".join(f'<a href="{path_of(lang, g)}">{GUIDE_CRUMB[lang][g]}</a>' for g in GUIDES) + "</div>")
+    elif lang in I18N_FULL:
+        guides = (f'<div class="footer-guides"><span>{I18N_FULL[lang]["ui"]["guide_eyebrow"]}:</span>'
+                  + "".join(f'<a href="{path_of(lang, g)}">{GUIDES_XL[g][lang]["h1"]}</a>' for g in GUIDES) + "</div>")
     credits = ('<div class="footer-credits">Photos: dyno test cell © Marek Ślusarczyk (CC BY 3.0) · '
                'Land Cruiser 300 © TTTNIS (CC0) · Hilux © RL GNZLZ (CC BY-SA 2.0) · '
                'Camry &amp; Charger © Alexander-93 (CC BY-SA 4.0) · Lexus RX &amp; Wrangler © Ethan Llamas (CC BY-SA 4.0) · '
@@ -525,6 +535,8 @@ def _cat_crumb(lang, slug):
 def crumb_label(lang, slug):
     if lang in GUIDE_CRUMB and slug in GUIDE_CRUMB[lang]:
         return GUIDE_CRUMB[lang][slug]
+    if lang in I18N_FULL and slug in GUIDES_XL:
+        return GUIDES_XL[slug][lang]["h1"]
     if "/page/" in slug:
         base, _, num = slug.partition("/page/")
         base_label = _cat_crumb(lang, base) or dict(nav_for(lang)).get(base, base)
@@ -532,7 +544,7 @@ def crumb_label(lang, slug):
     return _cat_crumb(lang, slug) or dict(nav_for(lang)).get(slug, slug)
 
 def breadcrumb_ld(lang, slug):
-    home_name = "Home" if lang == "en" else "الرئيسية"
+    home_name = {"en": "Home", "ar": "الرئيسية"}.get(lang) or dict(nav_for(lang)).get("home", "Home")
     items = [{"@type": "ListItem", "position": 1, "name": home_name, "item": BASE + path_of(lang, "home")}]
     if slug != "home":
         items.append({"@type": "ListItem", "position": 2, "name": crumb_label(lang, slug),
@@ -542,9 +554,7 @@ def breadcrumb_ld(lang, slug):
 def langs_for(slug):
     if slug in EN_ONLY_SLUGS:
         return ["en"]
-    if slug in CORE_SLUGS:
-        return ALL_LANGS
-    return ["en", "ar"]
+    return ALL_LANGS
 
 def page(lang, slug, title, desc, body, extra_head=""):
     path = path_of(lang, slug)
@@ -553,8 +563,7 @@ def page(lang, slug, title, desc, body, extra_head=""):
     alternates = "".join(
         f'<link rel="alternate" hreflang="{l}" href="{BASE}{path_of(l, slug)}">\n' for l in langs_for(slug))
     alternates += f'<link rel="alternate" hreflang="x-default" href="{BASE}{path_of("en", slug)}">'
-    scripts = ('<script src="/assets/js/search-index.js" defer></script>\n'
-               if lang in ("en", "ar") else "")
+    scripts = '<script src="/assets/js/search-index.js" defer></script>\n'
     html = f"""<!DOCTYPE html>
 <html lang="{lang}" dir="{'rtl' if lang == 'ar' else 'ltr'}">
 <head>
@@ -2113,6 +2122,8 @@ def _stock_card(lang, p):
 def _stock_cards(lang, products=None):
     if products is None:
         products = STOCK_PRODUCTS
+    if lang in I18N_FULL:
+        return _xl_stock_cards(lang, products)
     return "".join(_stock_card(lang, p) for p in products)
 
 # ---------------- Stock listing pagination ----------------
@@ -2120,7 +2131,7 @@ def _stock_cards(lang, products=None):
 # stays <= ~250 KB. The full in-stock grid is therefore split into static
 # pages linked in sequence (page 1 lives on the listing page itself);
 # every product keeps its own page and every card stays crawlable HTML.
-STOCK_PAGE_SIZES = {"store": 38, "toyota-files": 29}
+STOCK_PAGE_SIZES = {"store": 34, "toyota-files": 29}
 
 def _stock_page_count(base):
     size = STOCK_PAGE_SIZES[base]
@@ -2136,8 +2147,11 @@ def _listing_url(lang, base, n):
 def _pagination_nav(lang, base, current, total):
     if total <= 1:
         return ""
-    prev_l = "السابق" if lang == "ar" else "← Previous"
-    next_l = "التالي" if lang == "ar" else "Next →"
+    if lang in I18N_FULL:
+        prev_l, next_l = I18N_FULL[lang]["ui"]["prev"], I18N_FULL[lang]["ui"]["next"]
+    else:
+        prev_l = "السابق" if lang == "ar" else "← Previous"
+        next_l = "التالي" if lang == "ar" else "Next →"
     parts = []
     if current > 1:
         parts.append(f'<a class="pill" href="{_listing_url(lang, base, current - 1)}">{prev_l}</a>')
@@ -2148,7 +2162,7 @@ def _pagination_nav(lang, base, current, total):
             parts.append(f'<a class="pill" href="{_listing_url(lang, base, n)}">{n}</a>')
     if current < total:
         parts.append(f'<a class="pill" href="{_listing_url(lang, base, current + 1)}">{next_l}</a>')
-    label = "صفحات القائمة" if lang == "ar" else "Catalogue pages"
+    label = I18N_FULL[lang]["ui"]["pages_label"] if lang in I18N_FULL else ("صفحات القائمة" if lang == "ar" else "Catalogue pages")
     return (f'<nav class="lib-nav" style="justify-content:center;margin-top:28px" aria-label="{label}">'
             + "".join(parts) + "</nav>")
 
@@ -2194,6 +2208,9 @@ _LISTING_META = {
         "→ الرجوع لمكتبة الملفات"),
 }
 
+for _xl_lang, _xl_d in I18N_FULL.items():
+    _LISTING_META[("store", _xl_lang)] = tuple(_xl_d["ui"]["list_store"])
+
 def _listing_page(lang, base, n):
     total = _stock_page_count(base)
     title, desc, eyebrow, h1, intro, back = (s.format(n=n, t=total)
@@ -2218,7 +2235,7 @@ def build_stock_pagination():
     # pages from a previous build must not survive into the deploy tree.
     import shutil
     for base in ("store", "toyota-files"):
-        for lang in ("en", "ar"):
+        for lang in ALL_LANGS:
             parts = [p for p in path_of(lang, base).split("/") if p]
             d = os.path.join(ROOT, *parts, "page")
             if os.path.isdir(d):
@@ -2230,7 +2247,7 @@ def build_stock_pagination():
     # build_toyota_redirect_stubs() — the rmtree above clears the way.
     for base in ("store",):
         total = _stock_page_count(base)
-        for lang in ("en", "ar"):
+        for lang in ALL_LANGS:
             for n in range(2, total + 1):
                 dests.append(_listing_page(lang, base, n))
     return dests
@@ -2319,8 +2336,11 @@ def _cat_photo(cat, products):
 def _cat_pagination_nav(lang, slug, current, total):
     if total <= 1:
         return ""
-    prev_l = "السابق" if lang == "ar" else "← Previous"
-    next_l = "التالي" if lang == "ar" else "Next →"
+    if lang in I18N_FULL:
+        prev_l, next_l = I18N_FULL[lang]["ui"]["prev"], I18N_FULL[lang]["ui"]["next"]
+    else:
+        prev_l = "السابق" if lang == "ar" else "← Previous"
+        next_l = "التالي" if lang == "ar" else "Next →"
     parts = []
     if current > 1:
         parts.append(f'<a class="pill" href="{_cat_url(lang, slug, current - 1)}">{prev_l}</a>')
@@ -2331,7 +2351,7 @@ def _cat_pagination_nav(lang, slug, current, total):
             parts.append(f'<a class="pill" href="{_cat_url(lang, slug, n)}">{n}</a>')
     if current < total:
         parts.append(f'<a class="pill" href="{_cat_url(lang, slug, current + 1)}">{next_l}</a>')
-    label = "صفحات القائمة" if lang == "ar" else "Catalogue pages"
+    label = I18N_FULL[lang]["ui"]["pages_label"] if lang in I18N_FULL else ("صفحات القائمة" if lang == "ar" else "Catalogue pages")
     return (f'<nav class="lib-nav" style="justify-content:center;margin-top:28px" aria-label="{label}">'
             + "".join(parts) + "</nav>")
 
@@ -2355,6 +2375,8 @@ def _category_ld(lang, cat, products):
                "itemListElement": items})
 
 def _category_tiles(lang):
+    if lang in I18N_FULL:
+        return _xl_category_tiles(lang)
     groups = _cat_groups()
     out = []
     for cat in TOYOTA_CATEGORIES:
@@ -2384,6 +2406,8 @@ def _category_tiles(lang):
     return "".join(out)
 
 def _category_section(lang):
+    if lang in I18N_FULL:
+        return _xl_category_section(lang)
     tiles = _category_tiles(lang)
     if lang == "en":
         eyebrow, h2 = "Store · Files by Model", "Shop original files by model"
@@ -2479,9 +2503,9 @@ def build_category_pages():
         prods = _cat_groups()[cat[0]]
         if not prods:
             continue
-        for lang in ("en", "ar"):
+        for lang in ALL_LANGS:
             for n in range(1, _cat_page_count(prods) + 1):
-                dests.append(_category_page(lang, cat, n))
+                dests.append(_xl_category_page(lang, cat, n) if lang in I18N_FULL else _category_page(lang, cat, n))
     return dests
 
 def build_toyota_redirect_stubs():
@@ -2490,7 +2514,7 @@ def build_toyota_redirect_stubs():
     category index, so no inbound link or bookmark ever 404s."""
     dests = []
     old_total = _stock_page_count("toyota-files")
-    for lang in ("en", "ar"):
+    for lang in ALL_LANGS:
         target = path_of(lang, "toyota-files")
         for n in range(2, old_total + 1):
             html = f"""<!DOCTYPE html>
@@ -2498,13 +2522,13 @@ def build_toyota_redirect_stubs():
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{'نُقلت الصفحة' if lang == 'ar' else 'Page Moved'} — Advance Checkup</title>
+<title>{(STUB_XL[lang][0] if lang in STUB_XL else ('نُقلت الصفحة' if lang == 'ar' else 'Page Moved'))} — Advance Checkup</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="{BASE}{target}">
 <meta http-equiv="refresh" content="0; url={target}">
 </head>
 <body>
-<p>{'انتقلت مكتبة الملفات إلى أقسام حسب الموديل:' if lang == 'ar' else 'The file library moved to model categories:'} <a href="{target}">Toyota &amp; Lexus Files</a></p>
+<p>{(STUB_XL[lang][1] if lang in STUB_XL else ('انتقلت مكتبة الملفات إلى أقسام حسب الموديل:' if lang == 'ar' else 'The file library moved to model categories:'))} <a href="{target}">Toyota &amp; Lexus Files</a></p>
 </body>
 </html>"""
             dest = file_of(lang, f"toyota-files/page/{n}")
@@ -2618,8 +2642,8 @@ def build_product_pages():
         groups.setdefault(p["partNumber"], []).append(p)
     dests = []
     for pn, group in groups.items():
-        for lang in ("en", "ar"):
-            dests.append(product_page(lang, pn, group))
+        for lang in ALL_LANGS:
+            dests.append(_xl_product_page(lang, pn, group) if lang in I18N_FULL else product_page(lang, pn, group))
     return dests
 
 # ---------------- Tutorial bundles (store products) ----------------
@@ -2757,11 +2781,12 @@ def tutorial_page(lang, b):
     return page(lang, slug, title, desc, body, _tutorial_ld(lang, b) + CHECKOUT_SCRIPT)
 
 def build_tutorial_pages():
-    # Tutorials is an EN-only section (Yousef, 2027-01-01): bundle pages
-    # are generated for English only — no /ar/tutorials/<slug>/ pages.
+    # Bundle pages generate in both languages, like every other store
+    # product page: /tutorials/<slug>/ and /ar/tutorials/<slug>/.
     dests = []
     for b in TUTORIAL_BUNDLES:
-        dests.append(tutorial_page("en", b))
+        for lang in ALL_LANGS:
+            dests.append(_xl_tutorial_page(lang, b) if lang in I18N_FULL else tutorial_page(lang, b))
     return dests
 
 def account_page(lang):
@@ -2783,7 +2808,7 @@ def account_page(lang):
 <noscript><p>Enable JavaScript to use the account page — or simply check out as a guest; no account is required to buy.</p></noscript>
 </div></section>
 """
-    else:
+    elif lang == "ar":
         title = "حسابي — الطلبات والتنزيلات | أدفانس تشيك أب"
         desc = ("حسابك في Advance Checkup (اختياري): سجّل دخولك أو أنشئ حسابًا لجمع طلبات ملفاتك "
                 "وروابط تنزيلك في مكان واحد. والدفع كضيف يعمل دائمًا أيضًا.")
@@ -2796,6 +2821,21 @@ def account_page(lang):
 <section><div class="wrap">
 <div id="ac-account-root"><p>جارٍ التحميل…</p></div>
 <noscript><p>فعّل JavaScript لاستخدام صفحة الحساب — أو ادفع كضيف ببساطة؛ الحساب غير مطلوب للشراء.</p></noscript>
+</div></section>
+"""
+    else:
+        a = I18N_FULL[lang]["account"]
+        title = a["title"]
+        desc = a["desc"]
+        body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{a["eyebrow"]}</span>
+<h1>{a["h1"]}</h1>
+<p>{a["intro"]}</p>
+</div></section>
+<section><div class="wrap">
+<div id="ac-account-root"><p>{a["loading"]}</p></div>
+<noscript><p>{a["noscript"]}</p></noscript>
 </div></section>
 """
     return page(lang, "account", title, desc, body)
@@ -2835,6 +2875,8 @@ def _model_cards(lang):
     return "".join(out)
 
 def _product_cards(lang):
+    if lang in I18N_FULL:
+        return _xl_product_cards(lang)
     out = []
     for pid, m_en, m_ar, engine, ecu, part, ftype, price in TOYOTA_PRODUCTS:
         model = m_ar if lang == "ar" else m_en
@@ -2866,6 +2908,8 @@ def _product_cards(lang):
     return "".join(out)
 
 def _how_buying(lang):
+    if lang in I18N_FULL:
+        return _xl_how_buying(lang)
     if lang == "en":
         items = [("1 · Pay with PayPal", "Checkout is PayPal — pay by card or balance. The file price is fixed on the product card; nothing is charged before you confirm."),
                  ("2 · Secure download delivery", "Files in stock download instantly and automatically after payment. Files sourced to order are prepared for your exact software and delivered by secure link within a few working hours — the same working day. Links are valid for 7 days, with a limited number of downloads, tied to your order."),
@@ -3072,6 +3116,9 @@ def hex_panel(lang, kind):
         "file":   ("89663_calibration.bin", 0x0340, "CHECKSUM — CORRECTED" if not ar else "المجموع الاختباري — تم تصحيحه", False),
         "unlock": ("GPEC2A_full_backup.bin", 0x0180, "WRITE LOCK — REMOVED" if not ar else "قفل الكتابة — تمت إزالته", False),
     }
+    if lang in HEX_XL:
+        _hx = HEX_XL[lang]
+        conf = {k: (v[0], v[1], _hx[k], v[3]) for k, v in conf.items()}
     fname, hl_off, hl_label, ff_fill = conf[kind]
     rng = _random.Random(hash(kind) & 0xFFFF)
     rows, base = 9, 0x0100
@@ -3083,7 +3130,7 @@ def hex_panel(lang, kind):
     out.append(f'<rect x="0" y="0" width="{W}" height="{H}" class="hx-bg"/>')
     out.append(f'<circle cx="18" cy="17" r="5" class="hx-dot"/><circle cx="36" cy="17" r="5" class="hx-dot"/><circle cx="54" cy="17" r="5" class="hx-dot"/>')
     out.append(f'<text x="70" y="22" class="hx-name">{fname}</text>')
-    out.append(f'<text x="{W - 14}" y="22" class="hx-size">{"حجم الملف" if ar else "READ"} · OK</text>')
+    out.append(f'<text x="{W - 14}" y="22" class="hx-size">{"حجم الملف" if ar else (HEX_XL[lang]["read"] if lang in HEX_XL else "READ")} · OK</text>')
     hdr = "OFFSET    " + "  ".join(f"{i:02X}" for i in range(16))
     out.append(f'<text x="18" y="46" class="hx-hdr">{hdr}</text>')
     for r in range(rows):
@@ -3113,7 +3160,7 @@ def hex_panel(lang, kind):
               "ecu": "قراءة فلاش كاملة على الطاولة. بلوك رقم الشاصي والإيموبلايزر هو اللي ينتقل، بايت ببايت، من أصليّك إلى البديل.",
               "file": "كل ملف يرجع لك مصحح المجموع الاختباري ومتحققًا منه مقابل قراءتك الأصلية قبل ما يغادر.",
               "unlock": "نسخة احتياطية كاملة لـGPEC2A على الطاولة — علم حماية الكتابة ساكن في البيانات. نزيله ونتحقق منه، وHP Tuners يقدر يكتب."}
-    return f'<figure class="hex-fig">{"".join(out)}<figcaption>{cap_ar[kind] if ar else cap[kind]}</figcaption></figure>'
+    return f'<figure class="hex-fig">{"".join(out)}<figcaption>{cap_ar[kind] if ar else (HEX_CAP_XL[lang][kind] if lang in HEX_CAP_XL else cap[kind])}</figcaption></figure>'
 
 # ---------------- Equipment showcase (Our Bench) ----------------
 def equipment_section(lang):
@@ -3647,6 +3694,8 @@ PARTS_CATS = [
 ]
 
 def _parts_cards(lang):
+    if lang in I18N_FULL:
+        return _xl_parts_cards(lang)
     out = []
     for img, ten, tar, den, dar, svc in PARTS_CATS:
         name = tar if lang == "ar" else ten
@@ -3779,6 +3828,50 @@ def en_tutorials():
                 "Recorded video tutorial bundles for ECU programming, SRS airbag reset and immobilizer work. One-time purchase by PayPal, secure download, yours to keep — no subscription.",
                 body, CHECKOUT_SCRIPT)
 
+def ar_tutorials():
+    if TUTORIAL_BUNDLES:
+        catalog = (f'<div class="section-head"><span class="eyebrow">الحزم</span><h2>اختر حزمتك</h2>'
+                   f'<p>كل حزمة شراء مرة وحدة — ادفع مرة بـPayPal، نزّلها وتبقى عندك. بدون اشتراك، ولا شيء يتجدد.</p></div>'
+                   f'<div class="grid grid-3">{_tutorial_cards("ar")}</div>')
+    else:
+        catalog = (f'<div class="note-box"><h3>المكتبة قيد التجهيز</h3>'
+                   f'<p>أول الحزم المسجلة تُجهَّز الحين. لما تجهز أي حزمة بتظهر هنا كمنتج متجر عادي — سعر ثابت واحد، دفع بـPayPal، تنزيل آمن. '
+                   f'تبي موضوع معين يتغطى، أو تنبيه لما تنزل أول حزمة؟ راسلنا على <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>')
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">تعليم</span>
+<h1>شروحات البرمجة — حزم فيديو مسجلة</h1>
+<p>حزم شروحات فيديو جاهزة ومسجلة من على الطاولة: برمجة كمبيوترات ECU، وأنظمة الإيرباق SRS، وشغل الإيموبلايزر والمفاتيح — خطوة بخطوة، على كمبيوترات حقيقية وبأدوات حقيقية. اشترِ الحزمة اللي تحتاجها <strong>مرة وحدة</strong>: نزّلها وتبقى عندك. بدون اشتراك، ولا شيء يتجدد.</p>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">شنو تحصل</span><h2>مصنوعة للطاولة، مو للفصل</h2></div>
+<div class="grid grid-3">
+<article class="card"><h3>المجموعة كاملة</h3><p>كل حزمة هي المجموعة المسجلة كاملة لموضوعها — كل فيديوهات المجموعة، بالترتيب. مو مقطع تجريبي ولا عينة.</p></article>
+<article class="card"><h3>تبقى عندك</h3><p>دفعة وحدة، وبعدها تنزّل الحزمة وتحتفظ بالملفات. ارجع لها أي وقت، وبراحتك.</p></article>
+<article class="card"><h3>شاهدها بأي مكان</h3><p>ملفات فيديو قياسية تشتغل على الجوال والتابلت والكمبيوتر — على الطاولة، في الورشة، أو بدون نت بعد التنزيل.</p></article>
+</div>
+<div class="section-head" style="margin-top:38px"><span class="eyebrow">المواضيع</span><h2>شنو تغطي المكتبة</h2></div>
+<div class="grid grid-3">
+<article class="card"><h3>برمجة الكمبيوترات ECU</h3><p>قراءة وكتابة واستنساخ واسترجاع كمبيوترات المحرك بأدوات طاولة احترافية.</p></article>
+<article class="card"><h3>أنظمة الإيرباق SRS</h3><p>تصفير بيانات الحوادث وشغل الكمبيوتر على الطاولة — من قراءة الذاكرة إلى تصفير متحقق منه.</p></article>
+<article class="card"><h3>الإيموبلايزر والمفاتيح</h3><p>بيانات الإيمو وبرمجة المفاتيح والشغل اللي وراها من جهة الكمبيوتر.</p></article>
+</div>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">كيف تمشي</span><h2>ثلاث خطوات، مرة وحدة</h2></div>
+{steps_html([("اختر حزمتك", "اختر المجموعة اللي تناسب اللي تبي تتعلمه — محتوياتها الكاملة مذكورة في صفحة الحزمة نفسها قبل ما تدفع."),
+             ("ادفع مرة وحدة بـPayPal", "سعر ثابت واحد، ببطاقة أو رصيد PayPal. ما في اشتراك ولا شيء يتجدد."),
+             ("نزّل واحتفظ فيها", "رابط تنزيلك الآمن يظهر على الشاشة ويوصلك بالإيميل — صالح ٧ أيام ولغاية 3 تنزيلات. والملفات تبقى عندك ترجع لها متى ما بغيت.")])}
+</div></section>
+<section><div class="wrap">
+{catalog}
+</div></section>
+{cta_band("ar", "تدور موضوع معين؟", "قول لنا شنو تبي تتعلم — الحزم الجديدة تنضاف كل ما تجهز مجموعة، والطلبات تشكّل اللي يجي بعدها.", "اسألنا")}
+"""
+    return page("ar", "tutorials", "تعليم — حزم فيديو برمجة ECU وتصفير SRS والإيموبلايزر | أدفانس تشيك أب",
+                "حزم شروحات فيديو مسجلة لبرمجة كمبيوترات ECU وتصفير SRS وشغل الإيموبلايزر. شراء مرة وحدة بـPayPal وتنزيل آمن يبقى عندك — بدون اشتراك.",
+                body, CHECKOUT_SCRIPT)
+
 # ---------------- Extra languages renderer (i18n_core) ----------------
 CORE_IMG = {"srs": "srs-module.webp", "ecu": "ecu-board.webp", "files": "svc-files.webp",
             "tuning": "svc-tuning.webp", "toyota": "toyota-lc.webp", "work": "work-isuzu.webp",
@@ -3822,7 +3915,12 @@ def core_page(lang, slug):
     if p.get("faq"):
         out.append(f'<section><div class="wrap" style="max-width:860px">{faq_html([tuple(x) for x in p["faq"]])}</div></section>')
     if slug == "toyota-files":
-        out.append(f'<section class="section-alt"><div class="wrap"><div class="grid grid-3">{_product_cards("en")}</div></div></section>')
+        if lang in I18N_FULL:
+            out.append(_xl_category_section(lang))
+            out.append(f'<section class="section-alt"><div class="wrap"><div class="grid grid-3">{_product_cards(lang)}</div></div></section>')
+            out.append(f'<section><div class="wrap">{_how_buying(lang)}</div></section>')
+        else:
+            out.append(f'<section class="section-alt"><div class="wrap"><div class="grid grid-3">{_product_cards("en")}</div></div></section>')
     if slug == "tuning-file-service":
         out.append(f'<section><div class="wrap">{dyno_svg("en")}</div></section>')
     if p.get("cta"):
@@ -4256,7 +4354,11 @@ GUIDE_CONTENT = {
 }
 
 def guide_page(lang, slug):
-    g = GUIDE_CONTENT[slug][lang]
+    g = GUIDE_CONTENT[slug].get(lang)
+    if g is None:
+        gx = GUIDES_XL[slug][lang]
+        g = dict(gx)
+        g["sections"] = [(h, html.replace("{L}", lang + "/")) for h, html in gx["sections"]]
     secs = []
     for i, (h, html) in enumerate(g["sections"]):
         cls = ' class="section-alt"' if i % 2 == 1 else ""
@@ -4267,7 +4369,7 @@ def guide_page(lang, slug):
                   "mainEntityOfPage": BASE + path_of(lang, slug)})
     body = f"""
 <section class="page-hero"><div class="wrap">
-<span class="eyebrow">{"Guide" if lang == "en" else "دليل"}</span>
+<span class="eyebrow">{"Guide" if lang == "en" else ("دليل" if lang == "ar" else I18N_FULL[lang]["ui"]["guide_eyebrow"])}</span>
 <h1>{g["h1"]}</h1>
 <p>{g["intro"]}</p>
 </div></section>
@@ -4408,12 +4510,10 @@ def build_search_assets():
         "our work bench jobs photos videos reels warranty شغلنا صور فيديو ضمان")
     add("/{L}store/", "Store — Files, Software & Parts", "المتجر — ملفات وبرامج وقطع", "Store", "المتجر",
         "store shop buy files software parts متجر شراء ملفات برامج قطع")
-    # Tutorials is EN-only: the URL carries no {L} placeholder, so search
-    # results in BOTH languages link to the English /tutorials/ page.
-    add("/tutorials/", "Tutorials — Recorded Video Bundles", "تعليم — حزم فيديو مسجلة", "Tutorials", "تعليم",
+    add("/{L}tutorials/", "Tutorials — Recorded Video Bundles", "تعليم — حزم فيديو مسجلة", "Tutorials", "تعليم",
         "tutorials video bundles courses lessons ecu programming srs immobilizer تعليم شروحات فيديو حزم دروس برمجة")
     for b in TUTORIAL_BUNDLES:
-        add(f"/tutorials/{b['slug']}/", b["title"], b["titleAr"], "Tutorials", "تعليم",
+        add(f"/{{L}}tutorials/{b['slug']}/", b["title"], b["titleAr"], "Tutorials", "تعليم",
             f"tutorial video bundle {b['title'].lower()} {b['titleAr']} شروحات فيديو حزمة تعليم")
     # FAQ entries
     for (q_en, _a), (q_ar, _b) in zip(FAQS_EN, FAQS_AR):
@@ -4445,9 +4545,523 @@ def build_search_assets():
     return len(E), len(catalog)
 
 # ---------------- extras + main ----------------
+# ---------------- Extra-language full renderers (i18n_full) ----------------
+# Every page type that exists in EN/AR also exists, fully translated, in
+# es/fr/de/ru/tr/pt (Yousef's all-languages-full rule, 2027-01-01). All
+# strings come from i18n_full.FULL[lang]; part numbers, brand/model names
+# and codes stay untranslated by design. These renderers mirror the EN
+# ones section for section.
+
+def _F(lang):
+    return I18N_FULL[lang]
+
+def _xl_file_label(lang, p):
+    u = _F(lang)["ui"]
+    return u["file_stock"] if "Stock" in (p.get("type") or "") else u["file_cal"]
+
+def _xl_add_cart_btn(lang, p, title):
+    label = _F(lang)["ui"]["add_cart"]
+    return (f'<button class="btn btn-ghost btn-sm ac-add-cart" type="button" data-ac-add-cart '
+            f'data-product="{p["id"]}" data-title="{title}" data-price="{p["price"]:g}">{label}</button>')
+
+def _xl_stock_specs(lang, p):
+    u = _F(lang)["ui"]
+    L = u["spec_labels"]
+    rows = [(L[0], p["brand"]), (L[1], p["model"] or u["by_part_number"]),
+            (L[2], p["years"] or "—"), (L[3], p["engine"] or "—"),
+            (L[4], p["ecu"] or "Denso"), (L[5], p["partNumber"]),
+            (L[6], u["type_stock"] if "Stock" in (p.get("type") or "") else p["type"]),
+            (L[7], p["format"]),
+            (L[8], _mb(p["sizeCompressed"])),
+            (L[9], _mb(p["sizeUncompressed"]))]
+    icons = ["toyota", "toyota", "file", "tuning", "ecu", "pricing", "file", "file", "file", "file"]
+    return "".join(f'<li><span>{icon(icons[i], "ic ic-sm")}{k}</span><strong>{v}</strong></li>'
+                   for i, (k, v) in enumerate(rows))
+
+def _xl_stock_card(lang, p):
+    u = _F(lang)["ui"]
+    pn = p["partNumber"]
+    url = path_of(lang, f"toyota-files/{pn.lower()}")
+    title = u["card_title"].format(pn=pn)
+    img, _mk = _product_photo(p)
+    alt = f'{p["brand"]} {p["model"] or p["brand"]}'
+    src, w, h = _card_img(img)
+    dims = f' width="{w}" height="{h}"' if w else ""
+    media = (f'<div class="card-media product-media"><img src="/assets/img/{src}.webp" '
+             f'alt="{alt}" loading="lazy"{dims}><span class="file-chip">{_xl_file_label(lang, p)}</span></div>')
+    return (f'<article class="card product-card">{media}<span class="tag">{u["card_tag"]}</span>'
+            f'<h3>{title}</h3><ul class="spec-list">{_xl_stock_specs(lang, p)}</ul>'
+            f'<div class="price">${p["price"]:g}</div>'
+            f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{p["id"]}"></div>'
+            f'<div data-ac-confirm></div>'
+            f'<p class="buy-note">{_xl_add_cart_btn(lang, p, title)} <a href="{url}">{u["details"]}</a></p>'
+            f'<p class="buy-policy">{u["policy_dl"]}</p></div></article>')
+
+def _xl_stock_cards(lang, products):
+    return "".join(_xl_stock_card(lang, p) for p in products)
+
+def _xl_product_cards(lang):
+    u = _F(lang)["ui"]
+    out = []
+    for pid, m_en, m_ar, engine, ecu, part, ftype, price in TOYOTA_PRODUCTS:
+        model = m_en
+        if part:
+            title = u["card_title"].format(pn=part)
+        else:
+            title = u["card_title"].format(pn=f"{model} · {engine}")
+        rows = [(u["cov_rows"][0], model), (u["cov_rows"][1], engine), (u["cov_rows"][2], ecu),
+                (u["cov_rows"][3], part or u["cov_part_tbd"]), (u["cov_rows"][4], ftype)]
+        spec_icons = ["toyota", "tuning", "ecu", "pricing", "file"]
+        specs = "".join(f'<li><span>{icon(spec_icons[i], "ic ic-sm")}{k}</span><strong>{v}</strong></li>'
+                        for i, (k, v) in enumerate(rows))
+        svc_name = f"Calibration File — {m_en} · {engine} (Ref {pid})"
+        ref = u["cov_ref"].format(ref=f"{m_en} · {engine} · {ftype}")
+        out.append(f'<article class="card product-card"><span class="tag">{u["cov_tag"]} · {ftype}</span>'
+                   f'<h3>{title}</h3><ul class="spec-list">{specs}</ul>'
+                   f'<div class="price">${price}</div>'
+                   f'<div class="card-foot"><button class="btn buy-btn js-request" type="button" data-service="{svc_name}" data-product="{pid}">{u["cov_buy"]}</button>'
+                   f'<p class="buy-note">{ref}<br>{u["cov_note"]}</p>'
+                   f'<p class="buy-policy">{u["policy_cov"]}</p></div></article>')
+    return "".join(out)
+
+def _xl_how_buying(lang):
+    u = _F(lang)["ui"]
+    cards = "".join(f'<div class="note-box"><h3>{t}</h3><p>{p}</p></div>' for t, p in u["how_items"])
+    return f'<div class="section-head"><h2>{u["how_h"]}</h2></div><div class="grid grid-3">{cards}</div>'
+
+def _xl_parts_cards(lang):
+    s = _F(lang)["store"]
+    out = []
+    for (img, ten, tar, den, dar, svc), (name, desc) in zip(PARTS_CATS, s["parts_cats"]):
+        out.append(f'<article class="card part-card"><div class="card-media"><img src="/assets/img/{img}" alt="{name}" loading="lazy"></div>'
+                   f'<h3>{name}</h3><p>{desc}</p><div class="price" style="font-size:1.15rem">{s["priced_by"]}</div>'
+                   f'<div class="card-foot"><button class="btn js-request" type="button" data-service="{svc}">{s["order_part"]}</button>'
+                   f'<p class="buy-note">{s["part_note"]}</p></div></article>')
+    return "".join(out)
+
+def _xl_cat_name(lang, cat):
+    if cat[2] == "Other Models":
+        return _F(lang)["ui"]["other_models"]
+    return cat[2]
+
+def _xl_category_tiles(lang):
+    u = _F(lang)["ui"]
+    groups = _cat_groups()
+    out = []
+    for cat in TOYOTA_CATEGORIES:
+        slug = cat[0]
+        prods = groups[slug]
+        if not prods:
+            continue
+        name = _xl_cat_name(lang, cat)
+        img = _cat_photo(cat, prods)
+        src, w, h = _card_img(img)
+        dims = f' width="{w}" height="{h}"' if w else ""
+        count = len(prods)
+        low = min(p["price"] for p in prods)
+        tag = u["cat_instock"].format(count=count)
+        line = u["cat_line"].format(low=f"{low:g}")
+        out.append(f'<article class="card model-card"><div class="card-media"><img src="/assets/img/{src}.webp" '
+                   f'alt="{name}" loading="lazy"{dims}></div>'
+                   f'<div class="model-head"><h3>{icon("toyota")}{name}</h3><span class="tag">{tag}</span></div>'
+                   f'<p class="model-engines">{line}</p>'
+                   f'<div class="card-foot"><a class="btn btn-ghost btn-sm" href="{_cat_url(lang, slug)}">{u["browse_buy"]}</a></div></article>')
+    return "".join(out)
+
+def _xl_category_section(lang):
+    eyebrow, h2, intro, callout = _F(lang)["ui"]["catsec"]
+    tiles = _xl_category_tiles(lang)
+    return f"""
+<section class="section-alt" id="shop"><div class="wrap">
+<div class="section-head" id="models"><span class="eyebrow">{eyebrow}</span><h2>{h2}</h2><p>{intro}</p></div>
+<div class="grid grid-3">{tiles}</div>
+<div class="callout" style="margin-top:26px"><p>{callout}</p></div>
+</div></section>
+"""
+
+def _xl_category_page(lang, cat, n=1):
+    cp = _F(lang)["ui"]["catp"]
+    slug = cat[0]
+    prods = _cat_groups()[slug]
+    total = _cat_page_count(prods)
+    chunk = prods[(n - 1) * CAT_PAGE_SIZE: n * CAT_PAGE_SIZE]
+    name = _xl_cat_name(lang, cat)
+    count = len(prods)
+    img = _cat_photo(cat, prods)
+    cards = _stock_cards(lang, chunk)
+    nav = _cat_pagination_nav(lang, slug, n, total)
+    back = path_of(lang, "toyota-files")
+    title = (cp["title1"].format(name=name) if n == 1
+             else cp["titleN"].format(name=name, n=n, t=total))
+    desc = cp["desc"].format(count=count, name=name)
+    h1 = cp["h1"].format(name=name) + (cp["h1_page"].format(n=n, t=total) if total > 1 else "")
+    intro = cp["intro"].format(count=count, name=name)
+    caption = cp["caption"].format(name=name, count=count)
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{cp["eyebrow"]}</span>
+<h1>{h1}</h1>
+<p>{intro}</p>
+<figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{name}"><figcaption><span class="file-chip">{_xl_file_label(lang, prods[0])}</span> {caption}</figcaption></figure>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">{cp["back"]}</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="grid grid-3">{cards}</div>
+{nav}
+<div class="note-box" style="margin-top:26px"><h3>{cp["miss_h"]}</h3><p>{cp["miss_p"].format(name=name)}</p>
+<p style="margin-top:12px"><button class="btn btn-ghost btn-sm js-request" type="button" data-service="Toyota file — {_cat_name('en', cat)}">{cp["miss_b"].format(name=name)}</button></p></div>
+</div></section>
+"""
+    head = _cat_pagination_head(lang, slug, n, total)
+    if n == 1:
+        head += _category_ld(lang, cat, prods)
+    return page(lang, f"toyota-files/{slug}" if n == 1 else f"toyota-files/{slug}/page/{n}",
+                title, desc, body, head + CHECKOUT_SCRIPT)
+
+def _xl_product_page(lang, pn, group):
+    pr = _F(lang)["ui"]["prod"]
+    slug = f"toyota-files/{pn.lower()}"
+    p0 = group[0]
+    img, _mk = _product_photo(p0)
+    _cat = _cat_for(p0)
+    back = _cat_url(lang, _cat[0])
+    back_label = pr["back_more"].format(name=_xl_cat_name(lang, _cat))
+    card_title = pr["card_title"].format(pn=pn)
+    buys = ""
+    for p in group:
+        buys += (f'<article class="card product-card"><h3>{card_title}</h3>'
+                 f'<ul class="spec-list">{_xl_stock_specs(lang, p)}</ul>'
+                 f'<div class="price">${p["price"]:g}</div>'
+                 f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{p["id"]}"></div>'
+                 f'<div data-ac-confirm></div></div></article>')
+    ecu = p0["ecu"] or "Denso"
+    title = pr["title"].format(pn=pn, brand=p0["brand"], model=p0["model"])
+    desc = pr["desc"].format(pn=pn, brand=p0["brand"], model=p0["model"], ecu=ecu)
+    intro = pr["intro"].format(brand=p0["brand"], model=p0["model"], ecu=ecu, pn=pn)
+    badges = "".join(f'<span class="badge">{b}</span>' for b in pr["badges"])
+    del_items = []
+    for it in pr["del_items"]:
+        if "{format}" in it:
+            it = it.format(format=p0["format"], sc=_mb(p0["sizeCompressed"]), su=_mb(p0["sizeUncompressed"]))
+        del_items.append(f"<li>{it}</li>")
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{pr["eyebrow"]}</span>
+<h1>{pr["h1"].format(pn=pn)}</h1>
+<p>{intro}</p>
+<figure class="product-photo"><img src="/assets/img/{img}.webp" alt="{p0['brand']} {p0['model']}"><figcaption><span class="file-chip">{_xl_file_label(lang, p0)}</span> {p0['brand']} {p0['model']} · {pr["caption_part"].format(pn=pn)}</figcaption></figure>
+<div class="trust-badges">{badges}</div>
+<div class="hero-buy"><div class="price price-lg">${p0['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{p0['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_xl_add_cart_btn(lang, p0, card_title)}</p></div>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">{back_label}</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>{pr["buy_h2"]}</h2><p>{pr["buy_p"]}</p></div>
+<div class="grid grid-3">{buys}</div>
+<div class="grid grid-2" style="margin-top:26px">
+<div class="note-box"><h3>{pr["del_h"]}</h3><ul class="check-list">
+{"".join(del_items)}
+</ul></div>
+<div class="note-box"><h3>{pr["lost_h"]}</h3><p>{pr["lost_p"]}</p>
+<form data-ac-recover style="margin-top:12px">
+<p><label>{pr["f_order"]}<br><input name="orderId" required style="width:100%"></label></p>
+<p><label>{pr["f_email"]}<br><input name="email" type="email" required style="width:100%"></label></p>
+<p><button class="btn btn-ghost btn-sm" type="submit">{pr["recover"]}</button></p>
+<div data-ac-recover-out></div>
+</form></div>
+</div>
+</div></section>
+"""
+    return page(lang, slug, title, desc, body, _product_ld(lang, pn, group) + CHECKOUT_SCRIPT)
+
+def _xl_tutorial_card(lang, b):
+    bd = _F(lang)["tutorials"]["bundle"]
+    url = path_of(lang, f"tutorials/{b['slug']}")
+    title = b["title"]
+    summary = b["summary"]
+    items = "".join(f"<li>{c}</li>" for c in b["contents"])
+    return (f'<article class="card product-card"><span class="tag">{bd["tag"]}</span>'
+            f'<h3>{title}</h3><p>{summary}</p><ul class="check-list">{items}</ul>'
+            f'<div class="price">${b["price"]:g}</div>'
+            f'<div class="card-foot"><div class="ac-buy" data-ac-buy data-product="{b["id"]}"></div>'
+            f'<div data-ac-confirm></div>'
+            f'<p class="buy-note">{_xl_add_cart_btn(lang, b, title)} <a href="{url}">{bd["details"]}</a></p>'
+            f'<p class="buy-policy">{bd["policy"]}</p></div></article>')
+
+def _xl_tutorial_page(lang, b):
+    bd = _F(lang)["tutorials"]["bundle"]
+    slug = f"tutorials/{b['slug']}"
+    back = path_of(lang, "tutorials")
+    title_t = b["title"]
+    summary = b["summary"]
+    items = "".join(f"<li>{c}</li>" for c in b["contents"])
+    size_bit = f" · {_mb(b['sizeBytes'])}" if b.get("sizeBytes") else ""
+    title = bd["title"].format(title=title_t, summary=summary)
+    desc = bd["desc"].format(title=title_t, summary=summary)
+    badges = "".join(f'<span class="badge">{x}</span>' for x in bd["badges"])
+    del_items = []
+    for it in bd["del_items"]:
+        if "{format}" in it:
+            it = it.format(format=b["format"], size=size_bit)
+        del_items.append(f"<li>{it}</li>")
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{bd["eyebrow"]}</span>
+<h1>{title_t}</h1>
+<p>{summary}</p>
+<div class="trust-badges">{badges}</div>
+<div class="hero-buy"><div class="price price-lg">${b['price']:g}</div><div class="ac-buy" data-ac-buy data-product="{b['id']}"></div><div data-ac-confirm></div><p class="buy-note">{_xl_add_cart_btn(lang, b, title_t)}</p></div>
+<div class="hero-actions"><a class="btn btn-ghost" href="{back}">{bd["all"]}</a></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>{bd["inside_h"]}</h2><p>{bd["inside_p"]}</p></div>
+<ul class="check-list">{items}</ul>
+<div class="grid grid-2" style="margin-top:26px">
+<div class="note-box"><h3>{bd["del_h"]}</h3><ul class="check-list">
+{"".join(del_items)}
+</ul></div>
+<div class="note-box"><h3>{bd["lost_h"]}</h3><p>{bd["lost_p"]}</p>
+<form data-ac-recover style="margin-top:12px">
+<p><label>{bd["f_order"]}<br><input name="orderId" required style="width:100%"></label></p>
+<p><label>{bd["f_email"]}<br><input name="email" type="email" required style="width:100%"></label></p>
+<p><button class="btn btn-ghost btn-sm" type="submit">{bd["recover"]}</button></p>
+<div data-ac-recover-out></div>
+</form></div>
+</div>
+</div></section>
+"""
+    return page(lang, slug, title, desc, body, _tutorial_ld(lang, b) + CHECKOUT_SCRIPT)
+
+def xl_store(lang):
+    s = _F(lang)["store"]
+    cards1, nav1, head1 = _stock_first_page(lang, "store")
+    ship_items = "".join(f"<li>{x}</li>" for x in s["ship_items"])
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{s["eyebrow"]}</span>
+<h1>{s["h1"]}</h1>
+<p>{s["intro"]}</p>
+<div class="hero-actions"><a class="btn btn-ghost" href="#files">{s["b_files"]}</a><a class="btn btn-ghost" href="#parts">{s["b_parts"]}</a></div>
+</div></section>
+<section id="files"><div class="wrap">
+<div class="section-head"><span class="eyebrow">{s["f_eyebrow"]}</span><h2>{s["f_h2"]}</h2>
+<p>{s["f_intro"]}</p></div>
+<div class="grid grid-3">{cards1}</div>
+{nav1}
+<div class="section-head" style="margin-top:34px"><h2>{s["cov_h2"]}</h2></div>
+<div class="grid grid-3">{_product_cards(lang)}</div>
+<p style="margin-top:20px">{s["notlisted"]}</p>
+</div></section>
+<section class="section-alt" id="how-buying"><div class="wrap">{_how_buying(lang)}</div></section>
+<section id="parts"><div class="wrap">
+<div class="section-head"><span class="eyebrow">{s["parts_eyebrow"]}</span><h2>{s["parts_h2"]}</h2>
+<p>{s["parts_intro"]}</p></div>
+<div class="grid grid-2">{_parts_cards(lang)}</div>
+<div class="note-box" style="margin-top:24px"><h3>{s["ship_h"]}</h3>
+<ul class="check-list">
+{ship_items}
+</ul></div>
+</div></section>
+{cta_band(lang, s["cta"][0], s["cta"][1], s["cta"][2])}
+"""
+    return page(lang, "store", s["title"], s["desc"], body, head1 + CHECKOUT_SCRIPT)
+
+def xl_tutorials(lang):
+    t = _F(lang)["tutorials"]
+    if TUTORIAL_BUNDLES:
+        cath = t["cath"]
+        catalog = (f'<div class="section-head"><span class="eyebrow">{cath[0]}</span><h2>{cath[1]}</h2>'
+                   f'<p>{cath[2]}</p></div>'
+                   f'<div class="grid grid-3">{"".join(_xl_tutorial_card(lang, b) for b in TUTORIAL_BUNDLES)}</div>')
+    else:
+        catalog = (f'<div class="note-box"><h3>{t["empty_h"]}</h3>'
+                   f'<p>{t["empty_p"]} <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>')
+    get_cards = "".join(f'<article class="card"><h3>{h}</h3><p>{p}</p></article>' for h, p in t["get"])
+    top_cards = "".join(f'<article class="card"><h3>{h}</h3><p>{p}</p></article>' for h, p in t["top"])
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{t["eyebrow"]}</span>
+<h1>{t["h1"]}</h1>
+<p>{t["intro"]}</p>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">{t["get_e"]}</span><h2>{t["get_h"]}</h2></div>
+<div class="grid grid-3">
+{get_cards}
+</div>
+<div class="section-head" style="margin-top:38px"><span class="eyebrow">{t["top_e"]}</span><h2>{t["top_h"]}</h2></div>
+<div class="grid grid-3">
+{top_cards}
+</div>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">{t["how_e"]}</span><h2>{t["how_h"]}</h2></div>
+{steps_html([tuple(x) for x in t["steps"]])}
+</div></section>
+<section><div class="wrap">
+{catalog}
+</div></section>
+{cta_band(lang, t["cta"][0], t["cta"][1], t["cta"][2])}
+"""
+    return page(lang, "tutorials", t["title"], t["desc"], body, CHECKOUT_SCRIPT)
+
+def xl_about(lang):
+    a = _F(lang)["about"]
+    specs = "".join(f"<li>{x}</li>" for x in a["specs"])
+    hows = "".join(f"<li>{x}</li>" for x in a["hows"])
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{a["eyebrow"]}</span>
+<h1>{a["h1"]}</h1>
+<p>{a["intro"]}</p>
+</div></section>
+<section><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/work-isuzu.webp" alt="{a["h1"]}" loading="lazy"></div>
+<div>
+<h2>{a["what_h"]}</h2>
+<p>{a["p1"]}</p>
+<p style="margin-top:12px">{a["p2"]}</p>
+<h3 style="margin-top:24px">{a["spec_h"]}</h3>
+<ul class="check-list">
+{specs}
+</ul>
+<h3 style="margin-top:24px">{a["how_h"]}</h3>
+<ul class="check-list">
+{hows}
+</ul>
+<p style="margin-top:18px">{a["follow"]} <a href="{IG_URL}" target="_blank" rel="noopener">@advance_checkup</a>.</p>
+</div></div></div></section>
+{cta_band(lang, a["cta"][0], a["cta"][1], a["cta"][2])}
+"""
+    return page(lang, "about", a["title"], a["desc"], body)
+
+def xl_search(lang):
+    s = _F(lang)["search"]
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{s["eyebrow"]}</span>
+<h1>{s["h1"]}</h1>
+<p>{s["intro"]}</p>
+<form class="search-form-lg" role="search" action="{path_of(lang, 'search')}" method="get"><input type="search" name="q" class="search-page-input" placeholder="{s["placeholder"]}" aria-label="{s["aria"]}"><button class="btn" type="submit">{s["btn"]}</button></form>
+</div></section>
+<section style="padding-top:28px"><div class="wrap"><div id="search-results" class="search-results"></div></div></section>
+"""
+    return page(lang, "search", s["title"], s["desc"],
+                body, '<meta name="robots" content="noindex">\n')
+
+def _ufmt(s, un=None):
+    return (s.replace("{M}", str(UNLOCK_PRICE_MAILIN)).replace("{F}", str(UNLOCK_PRICE_FILE))
+             .replace("{S}", str(UNLOCK_PRICE_SPARE)).replace("{B}", str(UNLOCK_PRICE_BUNDLE)))
+
+def xl_unlock(lang):
+    un = _F(lang)["unlock"]
+    svc = ld({"@context": "https://schema.org", "@type": "Service", "name": un["svc_name"],
+              "provider": {"@type": "ProfessionalService", "@id": BASE + "/#business", "name": "Advance Checkup"}, "areaServed": "Worldwide",
+              "offers": {"@type": "Offer", "price": str(UNLOCK_PRICE_MAILIN), "priceCurrency": "USD",
+                         "description": un["svc_desc"]}})
+    apps = "".join(f'<tr><td>{m}</td><td>{e}</td></tr>' for m, e in UNLOCK_APPS)
+    gal_imgs = ["car-challenger.webp", "car-charger.webp", "car-wrangler.webp", "car-grandcherokee.webp"]
+    gallery = "".join(f'<figure><img src="/assets/img/{img}" alt="{cap}" loading="lazy"><figcaption>{cap}</figcaption></figure>'
+                      for img, cap in zip(gal_imgs, un["gal_cap"]))
+    what_items = "".join(f"<li>{x}</li>" for x in un["what_items"])
+    opta_items = "".join(f"<li>{x}</li>" for x in un["opta_items"])
+    optb_items = "".join(f"<li>{x}</li>" for x in un["optb_items"])
+    sgw2_items = "".join(f"<li>{x}</li>" for x in un["sgw2_items"])
+    incl = "".join(f"<li>{x}</li>" for x in un["incl"])
+    notincl = "".join(f"<li>{x}</li>" for x in un["notincl"])
+    prices = [f"${UNLOCK_PRICE_MAILIN}", f"${UNLOCK_PRICE_FILE}",
+              f"${UNLOCK_PRICE_SPARE}{un['spare_suffix']}", f"${UNLOCK_PRICE_BUNDLE}"]
+    price_rows = "".join(f'<tr><td>{r}</td><td class="price-cell">{p}</td></tr>'
+                         for r, p in zip(un["price_rows"], prices))
+    body = f"""
+<section class="page-hero"><div class="wrap">
+<span class="eyebrow">{un["eyebrow"]}</span>
+<h1>{un["h1"]}</h1>
+<p>{_ufmt(un["intro"])}</p>
+<div class="hero-actions"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — mail-in unlock">{_ufmt(un["btn_a"])}</button><button class="btn btn-ghost js-request" type="button" data-service="{UNLOCK_SVC} — free label check">{un["btn_check"]}</button></div>
+</div></section>
+<section style="padding-top:34px"><div class="wrap"><div class="split">
+<div><img class="rounded" src="/assets/img/gpec2a-hero.webp" alt="Continental GPEC2A PCM" loading="lazy"><p style="margin-top:10px;font-size:.9rem;color:var(--muted)">{un["cap"]}</p></div>
+<div><h2>{un["what_h"]}</h2>
+<p>{un["what_p1"]}</p>
+<p style="margin-top:12px">{un["what_p2"]}</p>
+<ul class="check-list" style="margin-top:16px">
+{what_items}
+</ul></div>
+</div></div></section>
+<section style="padding-top:6px"><div class="wrap">
+<div class="section-head"><span class="eyebrow">{un["cov_e"]}</span><h2>{un["cov_h"]}</h2>
+<p>{un["cov_p"]}</p></div>
+<div class="grid grid-4 gallery-grid">
+{gallery}
+</div>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><span class="eyebrow">{un["ways_e"]}</span><h2>{un["ways_h"]}</h2></div>
+<div class="grid grid-2">
+<article class="card"><span class="tag">{un["opta_tag"]}</span><h3>{un["opta_h"]}</h3>
+<div class="price">${UNLOCK_PRICE_MAILIN}</div>
+<ul>{opta_items}</ul>
+<div class="card-foot"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — Option A mail-in unlock">{un["opta_btn"]}</button></div></article>
+<article class="card"><span class="tag">{un["optb_tag"]}</span><h3>{un["optb_h"]}</h3>
+<div class="price">${UNLOCK_PRICE_FILE}</div>
+<ul>{optb_items}</ul>
+<div class="card-foot"><button class="btn js-request" type="button" data-service="{UNLOCK_SVC} — Option B file unlock (full backup)">{un["optb_btn"]}</button></div></article>
+</div>
+{hex_panel(lang, "unlock")}
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">{un["cov2_e"]}</span><h2>{un["cov2_h"]}</h2>
+<p>{un["cov2_p"]}</p></div>
+<div class="callout"><p>{un["fams"]}</p></div>
+<div class="table-scroll" style="margin-top:22px"><table><thead><tr><th>{un["th"][0]}</th><th>{un["th"][1]}</th></tr></thead><tbody>{apps}</tbody></table></div>
+<div class="callout warn" style="margin-top:22px"><p>{un["warn"]}</p></div>
+<p style="margin-top:16px">{un["notcov"]}</p>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>{un["how_h"]}</h2></div>
+{steps_html([tuple(x) for x in un["steps"]])}
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><span class="eyebrow">{un["sgw_e"]}</span><h2>{un["sgw_h"]}</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>{un["sgw1_h"]}</h3>
+<p>{un["sgw1_p"]}</p></div>
+<div class="note-box"><h3>{un["sgw2_h"]}</h3>
+<ul class="check-list">
+{sgw2_items}
+</ul>
+<p style="margin-top:10px">{un["sgw2_p"]}</p></div>
+</div></div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>{un["incl_h"]}</h2></div>
+<div class="grid grid-2">
+<div class="note-box"><h3>{un["incl_h"]}</h3><ul class="check-list">
+{incl}</ul></div>
+<div class="note-box"><h3>{un["notincl_h"]}</h3><ul class="check-list x-list">
+{notincl}</ul></div>
+</div>
+<div class="callout" style="margin-top:26px"><p>{_ufmt(un["bundle"])}</p></div>
+</div></section>
+<section><div class="wrap">
+<div class="section-head"><h2>{un["prices_h"]}</h2></div>
+<div class="table-scroll"><table><thead><tr><th>{I18N_CORE[lang]["pages"]["pricing"]["table"]["head"][0]}</th><th>{I18N_CORE[lang]["pages"]["pricing"]["table"]["head"][2]}</th></tr></thead><tbody>
+{price_rows}
+</tbody></table></div>
+<p style="margin-top:16px">{un["compare"]}</p>
+</div></section>
+<section class="section-alt"><div class="wrap">
+<div class="section-head"><h2>{un["faq_h"]}</h2></div>
+<div style="max-width:860px">{faq_html([tuple(x) for x in un["faq"]])}</div>
+</div></section>
+{cta_band(lang, un["cta"][0], un["cta"][1], un["cta"][2], UNLOCK_SVC)}
+<p class="wrap" style="padding-bottom:56px;font-size:.9rem">{un["legal"]}</p>
+"""
+    return page(lang, "dodge-jeep-pcm-unlock", _ufmt(un["title"]), _ufmt(un["desc"]), body, svc)
+
+
 def build_extras():
     urls = []
-    for lang in ("en", "ar"):
+    for lang in ALL_LANGS:
         for slug in PAGES:
             urls.append(BASE + path_of(lang, slug))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -4457,7 +5071,7 @@ def build_extras():
         if slug in EN_ONLY_SLUGS:
             sm_langs[slug] = ["en"]
         else:
-            sm_langs[slug] = ALL_LANGS if slug in CORE_SLUGS else ["en", "ar"]
+            sm_langs[slug] = ALL_LANGS
     for lang in ALL_LANGS:
         for slug in PAGES:
             if lang not in sm_langs[slug]:
@@ -4468,36 +5082,36 @@ def build_extras():
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", slug)}"/>'
             pr = "1.0" if slug == "home" else ("0.9" if slug in ("srs-airbag-module-reset", "ecu-cloning", "tuning-file-service", "toyota-files") else "0.7")
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>{pr}</priority></url>")
-    for lang in ("en", "ar"):
+    for lang in ALL_LANGS:
         for slug in GUIDES:
             loc = BASE + path_of(lang, slug)
             alts = "".join(
-                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, slug)}"/>' for l in ("en", "ar"))
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, slug)}"/>' for l in ALL_LANGS)
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", slug)}"/>'
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.6</priority></url>")
     for p in STOCK_PRODUCTS:
         pslug = f"toyota-files/{p['partNumber'].lower()}"
-        for lang in ("en", "ar"):
+        for lang in ALL_LANGS:
             loc = BASE + path_of(lang, pslug)
             alts = "".join(
-                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ALL_LANGS)
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
     for b in TUTORIAL_BUNDLES:
         pslug = f"tutorials/{b['slug']}"
-        for lang in ("en",):
+        for lang in ALL_LANGS:
             loc = BASE + path_of(lang, pslug)
             alts = "".join(
-                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+                f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ALL_LANGS)
             alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
             sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.8</priority></url>")
     for base in ("store",):
         for n in range(2, _stock_page_count(base) + 1):
             pslug = f"{base}/page/{n}"
-            for lang in ("en", "ar"):
+            for lang in ALL_LANGS:
                 loc = BASE + path_of(lang, pslug)
                 alts = "".join(
-                    f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+                    f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ALL_LANGS)
                 alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
                 sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.6</priority></url>")
     # Classified model categories under /toyota-files/ (2027-01-01) —
@@ -4511,16 +5125,16 @@ def build_extras():
             f"toyota-files/{cat[0]}/page/{n}" for n in range(2, _cat_page_count(_prods) + 1)]
         for pslug in _slugs:
             pr = "0.8" if "/page/" not in pslug else "0.6"
-            for lang in ("en", "ar"):
+            for lang in ALL_LANGS:
                 loc = BASE + path_of(lang, pslug)
                 alts = "".join(
-                    f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ("en", "ar"))
+                    f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, pslug)}"/>' for l in ALL_LANGS)
                 alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", pslug)}"/>'
                 sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>{pr}</priority></url>")
-    for lang in ("en", "ar"):
+    for lang in ALL_LANGS:
         loc = BASE + path_of(lang, "account")
         alts = "".join(
-            f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, "account")}"/>' for l in ("en", "ar"))
+            f'<xhtml:link rel="alternate" hreflang="{l}" href="{BASE + path_of(l, "account")}"/>' for l in ALL_LANGS)
         alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE + path_of("en", "account")}"/>'
         sm.append(f"<url><loc>{loc}</loc>{alts}<changefreq>monthly</changefreq><priority>0.5</priority></url>")
     sm.append("</urlset>")
@@ -4562,14 +5176,20 @@ def build_extras():
 if __name__ == "__main__":
     built = []
     for fn in (en_home, en_srs, en_ecu, en_files, en_tuning, en_toyota, en_unlock, en_work, en_store, en_tutorials, en_how, en_pricing, en_faq, en_about, en_contact, en_search, en_account,
-               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
+               ar_home, ar_srs, ar_ecu, ar_files, ar_tuning, ar_toyota, ar_unlock, ar_work, ar_store, ar_tutorials, ar_how, ar_pricing, ar_faq, ar_about, ar_contact, ar_search, ar_account):
         built.append(fn())
-    for lang in ("en", "ar"):
+    for lang in ALL_LANGS:
         for gslug in GUIDES:
             built.append(guide_page(lang, gslug))
     for lang in EXTRA_LANGS:
         for slug in CORE_SLUGS:
             built.append(core_page(lang, slug))
+        built.append(xl_store(lang))
+        built.append(xl_tutorials(lang))
+        built.append(xl_unlock(lang))
+        built.append(xl_about(lang))
+        built.append(xl_search(lang))
+        built.append(account_page(lang))
     built += build_product_pages()
     built += build_tutorial_pages()
     built += build_stock_pagination()

@@ -127,3 +127,28 @@
 | /search/ | 26,544 | 5,731 |  |  |
 | /tutorials/ | 30,002 | 6,827 |  |  |
 
+
+## Full multilingual build — 2027-01-01 (local) — NOT DEPLOYED
+
+- Yousef's all-languages-full rule (2027-01-01 11:04 AM): EVERY offered language (EN, AR, ES, FR, DE, RU, TR, PT) is now FULLY translated on EVERY page — no fallbacks, no core-pages-only coverage. New module i18n_full.py carries the complete string tables for es/fr/de/ru/tr/pt (store, tutorials + bundle pages, ECU Unlock, About, Search, Account, all 6 guides, product/category/listing templates); build.py renders every page type in all 8 languages with per-language paths, nav, tiles, sitemap, search index and hreflang.
+- Arabic Tutorials restored the same day (reversing the brief EN-only change): /ar/tutorials/ generated again from the recovered original content; AR nav + homepage tile link to it; sitemap + hreflang pairs restored.
+- Red-line fix: Russian /ru/store/ reached 255,257 B with the longer strings, so STOCK_PAGE_SIZES["store"] went 38 → 34 (store pagination 10 → 11 pages in every language). Largest page on the whole site is now /ru/store/ at 236,297 B — every listing page within the ~250 KB budget.
+- Verified locally after rebuild: 3,480 pages (435 per language = 423 scored pages + 12 redirect stubs). Per-language completeness crawl (visible-text script/stopword scoring, part numbers/brands excluded as data): EN 0 failures, AR 0, ES 0, FR 0, DE 0, RU 0, TR 0, PT 0. No leftover {L}/{M} tokens, no English UI phrases in the extra-language trees, sitemap 3,376 URLs with full 8-language alternates.
+- Package: deploy-full-multilingual-2027-01-01.zip prepared in the same full-tree pattern. NOT DEPLOYED — awaiting Yousef's approval via the parent agent.
+## Perf measurement — 2027-01-01 08:34 (local)
+
+| Page | HTML bytes | gzip / ttfb | total | |
+|---|---:|---:|---:|---|
+| / | 46,561 | 9,707 |  |  |
+| /store/ | 216,553 | 12,921 |  |  |
+| /store/page/2/ | 179,612 | 9,946 |  |  |
+| /toyota-files/ | 64,630 | 12,813 |  |  |
+| /toyota-files/camry/ | 156,205 | 10,346 |  |  |
+| /toyota-files/camry/page/2/ | 135,752 | 9,320 |  |  |
+| /toyota-files/89170-02d80/ | 34,512 | 7,169 |  |  |
+| /ar/store/ | 228,063 | 13,983 |  |  |
+| /ar/toyota-files/ | 70,001 | 13,828 |  |  |
+| /ar/toyota-files/camry/ | 162,761 | 11,103 |  |  |
+| /search/ | 27,084 | 5,784 |  |  |
+| /tutorials/ | 30,674 | 6,888 |  |  |
+
