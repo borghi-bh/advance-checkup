@@ -152,3 +152,9 @@
 | /search/ | 27,084 | 5,784 |  |  |
 | /tutorials/ | 30,674 | 6,888 |  |  |
 
+
+## 2027-01-01 11:52 AM — Full multilingual build DEPLOYED
+- Commit 73bfd4d4310cab880065869f5d80a96d79d4c3a7 on main; GitHub Pages run #119 completed successfully (~50s).
+- ZIP SHA-256 verified pre-unzip: 874031a80c9104becb277e8e32fdbe19d9874638b27ded844c11ebdda30a3d7a (34,482,958 B).
+- Live-verified: /ar/tutorials/ Arabic; /es/ /fr/ /de/ /ru/ /tr/ /pt/ homepages in-language; ES product page /es/toyota-files/89661-06g40/ fully Spanish; sitemap.xml = 3,376 URLs with full 8-language hreflang.
+- Site total: 3,480 pages (435 × 8 languages). Largest measured listing page: /ru/store/ 236,297 B (within the ~250 KB red line).

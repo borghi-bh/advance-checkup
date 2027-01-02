@@ -2366,9 +2366,11 @@ def _cat_pagination_head(lang, slug, current, total):
 def _category_ld(lang, cat, products):
     items = [{"@type": "ListItem", "position": i,
               "item": {"@type": "Product", "name": f"Calibration File: {p['partNumber']}",
+                       "image": [f"{BASE}/assets/img/{_product_photo(p)[0]}.webp"],
                        "url": BASE + path_of(lang, f"toyota-files/{p['partNumber'].lower()}"),
                        "offers": {"@type": "Offer", "price": str(int(p["price"]) if float(p["price"]).is_integer() else p["price"]),
-                                  "priceCurrency": "USD", "availability": "https://schema.org/InStock"}}}
+                                  "priceCurrency": "USD", "availability": "https://schema.org/InStock",
+                                  "priceValidUntil": _price_valid_until()}}}
              for i, p in enumerate(products, 1)]
     return ld({"@context": "https://schema.org", "@type": "ItemList",
                "name": f"{_cat_name(lang, cat)} — original (stock) calibration files",
@@ -2538,15 +2540,24 @@ def build_toyota_redirect_stubs():
             dests.append(dest)
     return dests
 
+def _price_valid_until():
+    """Merchant-listing hygiene (GSC fix 2027-01-02): offers carry a
+    priceValidUntil one year past the build date."""
+    import datetime as _dt
+    return (_dt.date.today() + _dt.timedelta(days=365)).isoformat()
+
+
 def _product_ld(lang, pn, group):
     url = BASE + path_of(lang, f"toyota-files/{pn.lower()}")
     offers = [{"@type": "Offer", "price": str(int(p["price"]) if float(p["price"]).is_integer() else p["price"]),
                "priceCurrency": "USD", "availability": "https://schema.org/InStock",
+               "priceValidUntil": _price_valid_until(),
                "url": url, "seller": {"@id": BASE + "/#business"}} for p in group]
     p0 = group[0]
     veh = " · ".join(x for x in [p0["brand"], p0["model"], p0["years"], p0["engine"]] if x)
     return ld({"@context": "https://schema.org", "@type": "Product",
                "name": f"Calibration File: {pn}", "category": "ECU calibration file",
+               "image": [f"{BASE}/assets/img/{_product_photo(p0)[0]}.webp"],
                "description": f"{veh} · {p0['ecu'] or 'Denso'} ECU · Part number {pn} · Original (stock) file, instant secure download.",
                "brand": {"@type": "Brand", "name": p0["brand"]},
                "mpn": pn,
@@ -2929,12 +2940,17 @@ def products_ld(lang):
         model = m_ar if lang == "ar" else m_en
         name = (f"Calibration File: {part}" if part else
                 (f"ملف معايرة — {model} · {engine}" if lang == "ar" else f"Calibration File — {model} · {engine}"))
+        _img = MODEL_IMGS.get(m_en) or ("lexus" if m_en.startswith("Lexus") else None)
+        _img_url = (f"{BASE}/assets/img/{_img}.webp" if _img else
+                    f"{BASE}/assets/img/badge-{'lexus' if m_en.startswith('Lexus') else 'toyota'}.webp")
         items.append({"@type": "ListItem", "position": i,
                       "item": {"@type": "Product", "name": name,
+                               "image": [_img_url],
                                "category": "ECU calibration file",
                                "description": f"{model} · {engine} · {ecu}" + (f" · Part number {part}" if part else ""),
                                "offers": {"@type": "Offer", "price": str(price), "priceCurrency": "USD",
                                           "availability": "https://schema.org/InStock",
+                                          "priceValidUntil": _price_valid_until(),
                                           "url": BASE + path_of(lang, "toyota-files"),
                                           "seller": {"@id": BASE + "/#business"}}}})
     return ld({"@context": "https://schema.org", "@type": "ItemList", "name": "Toyota & Lexus original (stock) files",
